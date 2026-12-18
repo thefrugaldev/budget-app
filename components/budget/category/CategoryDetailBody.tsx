@@ -18,6 +18,7 @@ import {
   aggregateRange,
   currentMonthKey,
   fmt,
+  matchesTransactionFilter,
   monthShortYear,
   monthlyTotalsLastN,
   nextScheduledTarget,
@@ -34,11 +35,14 @@ import type {
 } from "@/types/budget";
 import type { RangeSelection } from "@/types/range";
 import type { TargetSuggestionView } from "@/types/target-suggestion";
+import type { TransactionFilter } from "@/types/transaction";
 
 /** Trailing months shown in the detail trend chart — a full year of context so a
  * slow multi-year drift is visible (story 15), wider than the detector's own
  * fixed 6-month judging window. */
 const TREND_MONTHS = 12;
+
+const EMPTY_FILTER: TransactionFilter = { text: "" };
 
 /**
  * Client wrapper around the category detail page's body (everything below
@@ -77,6 +81,13 @@ export function CategoryDetailBody({
 }) {
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [editOpen, setEditOpen] = useState(false);
+  // The list's vendor / free-text filter, lifted here (controlled) so the
+  // sidebar headline — total, % of target, meter, trend — describes the same
+  // rows the list shows. The filter has no date axis, so the range and the
+  // 12-month trend window are unaffected; only which rows count.
+  const [filter, setFilter] = useState<TransactionFilter>(EMPTY_FILTER);
+  const filterActive =
+    (filter.vendors?.length ?? 0) > 0 || (filter.text?.trim() ?? "") !== "";
   const canEdit = useCanEdit();
 
   const visibleTxns = useMemo(() => {
@@ -85,8 +96,18 @@ export function CategoryDetailBody({
     return transactions.filter((t) => !hidden.has(t.id));
   }, [transactions, hiddenIds]);
 
+  // Rows that feed the headline aggregates. Lifecycle gates (txCount), the
+  // Add form and the list's own inputs keep using the unfiltered set.
+  const summaryTxns = useMemo(
+    () =>
+      filterActive
+        ? visibleTxns.filter((t) => matchesTransactionFilter(t, filter))
+        : visibleTxns,
+    [visibleTxns, filter, filterActive],
+  );
+
   const [agg] = aggregateRange(
-    visibleTxns,
+    summaryTxns,
     [category],
     range.ymStart,
     range.ymEnd,
@@ -103,12 +124,12 @@ export function CategoryDetailBody({
 
   const trend: MonthBarDatum[] = useMemo(
     () =>
-      monthlyTotalsLastN(visibleTxns, category.id, TREND_MONTHS, now).map((m) => ({
+      monthlyTotalsLastN(summaryTxns, category.id, TREND_MONTHS, now).map((m) => ({
         ym: m.ym,
         total: m.total,
         target: resolveTargetForMonth(category.id, m.ym, targets),
       })),
-    [visibleTxns, category.id, targets, now],
+    [summaryTxns, category.id, targets, now],
   );
 
   // A future-dated target row (an accepted suggestion or a manual "apply next
@@ -227,7 +248,9 @@ export function CategoryDetailBody({
             <SignedAmount kind={category.kind} amount={total} />
           </p>
           <p className="text-xs text-muted-foreground">
-            {rangeText.toLowerCase()} · {Math.round(pct * 100)}% of {label.toLowerCase()}
+            {rangeText.toLowerCase()}
+            {filterActive && " · filtered"} · {Math.round(pct * 100)}% of{" "}
+            {label.toLowerCase()}
           </p>
           <ThresholdMeter
             kind={category.kind}
@@ -299,6 +322,8 @@ export function CategoryDetailBody({
           rangeText={rangeText}
           now={now}
           onHiddenIdsChange={setHiddenIds}
+          filter={filter}
+          onFilterChange={setFilter}
         />
       </section>
 

@@ -170,8 +170,9 @@ export function TransactionList({
   onHiddenIdsChange?: (ids: string[]) => void;
   /**
    * Controlled filter state. The global `/transactions` list passes these to
-   * bind the filter to the URL (story 8); the category-detail list omits them
-   * and falls back to internal state.
+   * bind the filter to the URL (story 8); the category-detail body passes them
+   * so its sidebar total reflects the filtered rows. Omitted, the list falls
+   * back to internal state.
    */
   filter?: TransactionFilter;
   onFilterChange?: (next: TransactionFilter) => void;
