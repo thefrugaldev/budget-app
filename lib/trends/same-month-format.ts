@@ -16,14 +16,15 @@ export function growthSinceAmount(row: SameMonthRow): string {
 }
 
 /**
- * "+42%" / "−8%" in whole percents, like the net-worth tooltips. A change that
- * rounds to zero reads "0%", unsigned, rather than "+0%" or "−0%". "—" when that
- * year's net worth was zero.
+ * "+42.3%" / "−8.1%", to one decimal. A change that rounds to zero reads
+ * "0.0%", unsigned, rather than "+0.0%" or "−0.0%". "—" when that year's net
+ * worth was zero.
  */
 export function growthSincePercent(row: SameMonthRow): string {
   if (row.growthSincePct === null) return "—";
-  const whole = Math.round(Math.abs(row.growthSincePct * 100));
-  return whole === 0 ? "0%" : `${signOf(row.growthSincePct)}${whole}%`;
+  const tenths = Math.round(Math.abs(row.growthSincePct * 1000));
+  const text = `${(tenths / 10).toFixed(1)}%`;
+  return tenths === 0 ? text : `${signOf(row.growthSincePct)}${text}`;
 }
 
 /**

@@ -20,18 +20,23 @@ const row = (over: Partial<SameMonthRow>): SameMonthRow => ({
 describe("growth since figures", () => {
   it("signs a gain", () => {
     expect(growthSinceAmount(row({}))).toBe("+$500");
-    expect(growthSincePercent(row({}))).toBe("+50%");
+    expect(growthSincePercent(row({}))).toBe("+50.0%");
   });
 
   it("signs a loss with a minus", () => {
     const r = row({ growthSince: -250, growthSincePct: -0.25 });
     expect(growthSinceAmount(r)).toBe("−$250");
-    expect(growthSincePercent(r)).toBe("−25%");
+    expect(growthSincePercent(r)).toBe("−25.0%");
+  });
+
+  it("shows one decimal, as the Sheet does to two", () => {
+    expect(growthSincePercent(row({ growthSincePct: 0.22299 }))).toBe("+22.3%");
+    expect(growthSincePercent(row({ growthSincePct: 9.7914 }))).toBe("+979.1%");
   });
 
   it("drops the sign when the change rounds to zero", () => {
-    expect(growthSincePercent(row({ growthSince: 2, growthSincePct: 0.004 }))).toBe("0%");
-    expect(growthSincePercent(row({ growthSince: -2, growthSincePct: -0.004 }))).toBe("0%");
+    expect(growthSincePercent(row({ growthSince: 2, growthSincePct: 0.0004 }))).toBe("0.0%");
+    expect(growthSincePercent(row({ growthSince: -2, growthSincePct: -0.0004 }))).toBe("0.0%");
   });
 
   it("shows a dash when the year's net worth was zero", () => {
@@ -48,7 +53,7 @@ describe("sameMonthPointDetail", () => {
   it("states growth from an earlier year to the compared month", () => {
     expect(sameMonthPointDetail(row({}), "2026-06")).toEqual({
       title: "June 2024 · $1,000",
-      detail: "+$500 (+50%) by June 2026",
+      detail: "+$500 (+50.0%) by June 2026",
     });
   });
 });
