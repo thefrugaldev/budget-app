@@ -9,7 +9,7 @@
  * point's `aria-label`. `detailClassName` lets the caller tone the detail line
  * (e.g. a signal token); the primitive doesn't decide what "good" means.
  * `detail` may hold several lines (`"\n"`): the tooltip shows each on its own
- * line, and line charts join them with commas in the `aria-label`.
+ * line, and `pointAriaLabel` joins them with commas.
  */
 export type PointDetail = { title: string; detail?: string; detailClassName?: string };
 

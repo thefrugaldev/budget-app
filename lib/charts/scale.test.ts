@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { bandScale, domainMax, extentScale, labelStride, linearScale, niceScale, spreadX } from "./scale";
+import {
+  bandScale,
+  clampLabelX,
+  domainMax,
+  extentScale,
+  labelStride,
+  linearScale,
+  niceScale,
+  spreadX,
+} from "./scale";
 
 describe("domainMax", () => {
   it("returns the largest value with no headroom", () => {
@@ -160,9 +169,9 @@ describe("labelStride", () => {
   });
 
   it("thins a long axis but keeps both ends", () => {
-    const show = labelStride(24, 7);
-    // step = ceil(24 / 7) = 4
-    expect(Array.from({ length: 24 }, (_, i) => i).filter(show)).toEqual([0, 4, 8, 12, 16, 20, 23]);
+    const show = labelStride(25, 7);
+    // step = ceil(25 / 7) = 4
+    expect(Array.from({ length: 25 }, (_, i) => i).filter(show)).toEqual([0, 4, 8, 12, 16, 20, 24]);
   });
 
   it("drops a stride label that would crowd the last one", () => {
@@ -171,7 +180,30 @@ describe("labelStride", () => {
     expect(Array.from({ length: 12 }, (_, i) => i).filter(show)).toEqual([0, 2, 4, 6, 8, 11]);
   });
 
+  it("keeps a full step clear before the last label on a long axis", () => {
+    const show = labelStride(86, 7);
+    // step = 13; 78 is only 7 from the last (85), so it's dropped; 65 stays.
+    const shown = Array.from({ length: 86 }, (_, i) => i).filter(show);
+    expect(shown.slice(-2)).toEqual([65, 85]);
+    expect(labelStride(24, 7)(20)).toBe(false); // 3 from the last, under a step of 4
+  });
+
   it("handles an empty axis", () => {
     expect(labelStride(0, 7)(0)).toBe(true);
+  });
+});
+
+describe("clampLabelX", () => {
+  it("leaves a label that fits where it is", () => {
+    expect(clampLabelX(300, "Jun 2026", 680)).toBe(300);
+  });
+
+  it("pulls a label in from the right edge", () => {
+    // "Jun 2026": 8 chars × 10px × 0.58 = 46.4 wide, so its center can sit at most 23.2 from the edge.
+    expect(clampLabelX(670, "Jun 2026", 680)).toBeCloseTo(656.8);
+  });
+
+  it("pulls a label in from the left edge", () => {
+    expect(clampLabelX(5, "Jun 2026", 680)).toBeCloseTo(23.2);
   });
 });

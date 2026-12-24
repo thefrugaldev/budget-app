@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { fmtCompact } from "@/lib/budget";
 import { extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
+import { pointAriaLabel } from "@/lib/charts/point-label";
 import type { LineGeometry, PointDetail } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
@@ -152,7 +153,7 @@ export function LinePlot({
                 fill="transparent"
                 tabIndex={0}
                 role="button"
-                aria-label={d.detail ? `${d.title}. ${d.detail.replaceAll("\n", ", ")}` : d.title}
+                aria-label={pointAriaLabel(d)}
                 className="cursor-pointer outline-none focus-visible:stroke-2 focus-visible:stroke-ring"
                 onMouseEnter={() => setActive(i)}
                 onMouseLeave={() => setActive((a) => (a === i ? null : a))}

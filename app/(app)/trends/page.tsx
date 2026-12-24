@@ -7,6 +7,8 @@ import { PeriodControl } from "@/components/trends/PeriodControl";
 import { TrendsChartCard } from "@/components/trends/TrendsChartCard";
 import { TrendsSection } from "@/components/trends/TrendsSection";
 import { YearsBackControl } from "@/components/trends/YearsBackControl";
+import { MonthlyNetWorthChange } from "@/components/trends/net-worth/MonthlyNetWorthChange";
+import { NetWorthOverTime } from "@/components/trends/net-worth/NetWorthOverTime";
 import { currentMonthKey } from "@/lib/budget";
 import { monthlyNetWorthSeries } from "@/lib/net-worth/series";
 import { listAccounts } from "@/lib/repositories/accounts";
@@ -21,6 +23,7 @@ import {
   monthlyFlows,
   trendsCoverage,
 } from "@/lib/trends";
+import type { NetWorthPoint } from "@/types/net-worth";
 import type { TrendsCoverage } from "@/types/trends";
 
 export const metadata: Metadata = {
@@ -35,9 +38,10 @@ const CONTAINER =
  * Sheet, computed on read from data already in the app (no import, no writes).
  * Read-only for every role, so there is nothing to gate for viewers (story 5).
  *
- * Chunk 7 ships the shell: the three sections, every chart's card with its
- * title, one-liner and controls, and empty/limited states from recorded
- * coverage. Charts replace the placeholders chunk by chunk.
+ * The shell (chunk 7) lays out the three sections, every chart's card with
+ * its title, one-liner and controls, and empty/limited states from recorded
+ * coverage. Charts replace the placeholders chunk by chunk: C1 and C2 landed
+ * in chunk 8.
  */
 export default async function TrendsPage() {
   const [accounts, snapshots, transactions, categories] = await Promise.all([
@@ -74,13 +78,25 @@ export default async function TrendsPage() {
               availability={chartAvailability(coverage, chart.requirement)}
               controls={controlsFor(chart.id, coverage)}
             >
-              <ChartPlaceholder />
+              {chartFor(chart.id, series)}
             </TrendsChartCard>
           ))}
         </TrendsSection>
       ))}
     </div>
   );
+}
+
+/** The chart drawn in a card; charts not shipped yet keep the placeholder. */
+function chartFor(id: string, series: NetWorthPoint[]): ReactNode {
+  switch (id) {
+    case "C1":
+      return <NetWorthOverTime series={series} />;
+    case "C2":
+      return <MonthlyNetWorthChange series={series} />;
+    default:
+      return <ChartPlaceholder />;
+  }
 }
 
 /**

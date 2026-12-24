@@ -142,10 +142,24 @@ export function niceScale(
  * Which of `count` axis labels to draw so at most about `maxLabels` show: the
  * first, the last, and every `ceil(count / maxLabels)`th between. Keeps a long
  * monthly axis from crowding while its ends stay labelled. A stride label
- * within half a step of the last is dropped so the two don't collide.
+ * less than a full step before the last is dropped: the last label is
+ * end-anchored, so its whole width extends back toward its neighbour, and
+ * wide labels ("Nov 2025") would otherwise collide.
  */
 export function labelStride(count: number, maxLabels: number): (i: number) => boolean {
   const step = Math.max(1, Math.ceil(count / Math.max(1, maxLabels)));
   const last = count - 1;
-  return (i) => i === 0 || i === last || (i % step === 0 && (step === 1 || last - i > step / 2));
+  return (i) => i === 0 || i === last || (i % step === 0 && (step === 1 || last - i >= step));
+}
+
+/**
+ * The x for a centered axis label so it stays inside `[0, viewWidth]`: the
+ * label's width is estimated from its length (about 0.58em per character),
+ * and a label that would spill past an edge is pulled in just far enough.
+ * Column charts center every label under its column, so without this a wide
+ * label under the last column ("Jun 2026") runs off the chart.
+ */
+export function clampLabelX(center: number, label: string, viewWidth: number, fontPx = 10): number {
+  const half = (label.length * fontPx * 0.58) / 2;
+  return Math.min(Math.max(center, half), viewWidth - half);
 }
