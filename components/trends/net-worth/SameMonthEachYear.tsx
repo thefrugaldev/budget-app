@@ -1,0 +1,56 @@
+"use client";
+
+import { ChartDataTable } from "@/components/charts/ChartDataTable";
+import { GroupedColumns } from "@/components/charts/GroupedColumns";
+import { useSameMonthView } from "@/hooks/useSameMonthView";
+import { fmt, monthLabel } from "@/lib/budget";
+import { growthSinceAmount, growthSincePercent, sameMonthPointDetail, sameMonthSummary } from "@/lib/trends";
+import type { NetWorthPoint } from "@/types/net-worth";
+
+const SERIES = [{ key: "net", label: "Net worth", colorClass: "text-chart-1" }];
+
+/**
+ * Net worth in one month of the year against that month in earlier years
+ * (#216 C3, stories 11–15), so seasonality doesn't skew the comparison. One
+ * column per year, oldest on the left, reading the month and "Years back" its
+ * controls keep in the URL. Beneath it, a visible table gives each year's
+ * exact growth since then, as an amount and a percentage (story 15).
+ */
+export function SameMonthEachYear({ series }: { series: NetWorthPoint[] }) {
+  const { comparison } = useSameMonthView(series);
+  if (!comparison || series.length === 0) return null;
+
+  const { anchorYm, rows } = comparison;
+  const summary = sameMonthSummary(comparison, series[series.length - 1].ym);
+  const oldestFirst = [...rows].reverse();
+  const earlier = rows.slice(1);
+  const monthName = monthLabel(anchorYm).split(" ")[0];
+  const anchor = monthLabel(anchorYm);
+
+  return (
+    <>
+      <p className="mb-3 text-sm text-muted-foreground tabular-nums">{summary}</p>
+      <GroupedColumns
+        groups={oldestFirst.map((r) => ({ label: String(r.year), values: [r.net] }))}
+        series={SERIES}
+        ariaLabel={`Net worth in ${monthName}, by year. ${summary}`}
+        formatGroup={(_, i) => sameMonthPointDetail(oldestFirst[i], anchorYm)}
+      />
+      {earlier.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-1 text-sm font-medium">Growth since then, to {anchor}</h4>
+          <ChartDataTable
+            visible
+            caption={`Growth in net worth since each earlier ${monthName}, to ${anchor}`}
+            columns={["Month", "Net worth", "Growth since", "Growth %"]}
+            rows={earlier.map((r) => ({
+              key: r.ym,
+              header: monthLabel(r.ym),
+              cells: [fmt(r.net), growthSinceAmount(r), growthSincePercent(r)],
+            }))}
+          />
+        </div>
+      )}
+    </>
+  );
+}
