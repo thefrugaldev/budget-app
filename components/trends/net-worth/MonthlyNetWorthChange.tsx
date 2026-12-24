@@ -1,5 +1,6 @@
 "use client";
 
+import { useTrendsNetWorthSeries } from "@/hooks/useTrendsNetWorthSeries";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { ChartLegend } from "@/components/charts/ChartLegend";
 import { DivergingColumns } from "@/components/charts/DivergingColumns";
@@ -7,7 +8,6 @@ import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { direction, directionLabel } from "@/lib/charts/columns";
 import { monthlyNetWorthChange } from "@/lib/trends";
 import type { NetWorthChange } from "@/types/trends";
-import type { NetWorthPoint } from "@/types/net-worth";
 
 const UP = "text-chart-2";
 const DOWN = "text-chart-3";
@@ -25,7 +25,8 @@ function changeWords(change: number): string {
  * labels, the up/down count and the sr-only table all say "Up" or "Down" in
  * words. The legend names the two colors.
  */
-export function MonthlyNetWorthChange({ series }: { series: NetWorthPoint[] }) {
+export function MonthlyNetWorthChange() {
+  const series = useTrendsNetWorthSeries();
   const changes: NetWorthChange[] = monthlyNetWorthChange(series);
   if (changes.length === 0) return null;
 

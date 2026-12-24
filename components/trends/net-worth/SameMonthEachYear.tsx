@@ -1,11 +1,11 @@
 "use client";
 
+import { useTrendsNetWorthSeries } from "@/hooks/useTrendsNetWorthSeries";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { GroupedColumns } from "@/components/charts/GroupedColumns";
 import { useSameMonthView } from "@/hooks/useSameMonthView";
 import { fmt, monthLabel } from "@/lib/budget";
 import { growthSinceAmount, growthSincePercent, sameMonthPointDetail, sameMonthSummary } from "@/lib/trends";
-import type { NetWorthPoint } from "@/types/net-worth";
 
 const SERIES = [{ key: "net", label: "Net worth", colorClass: "text-chart-1" }];
 
@@ -16,7 +16,8 @@ const SERIES = [{ key: "net", label: "Net worth", colorClass: "text-chart-1" }];
  * controls keep in the URL. Beneath it, a visible table gives each year's
  * exact growth since then, as an amount and a percentage (story 15).
  */
-export function SameMonthEachYear({ series }: { series: NetWorthPoint[] }) {
+export function SameMonthEachYear() {
+  const series = useTrendsNetWorthSeries();
   const { comparison } = useSameMonthView(series);
   if (!comparison || series.length === 0) return null;
 

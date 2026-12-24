@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { monthOfYm, parseMonthParam, parsePeriodParam, parseYearsBackParam } from "./params";
+import { monthOfYm, parseLiabilitiesParam, parseMonthParam, parsePeriodParam, parseYearsBackParam } from "./params";
 
 describe("monthOfYm", () => {
   it("reads the calendar month", () => {
@@ -48,6 +48,15 @@ describe("parseYearsBackParam", () => {
   it("falls back for any value when there are no prior years", () => {
     expect(parseYearsBackParam("all", 0, 1)).toBe(1);
     expect(parseYearsBackParam("2", 0, 1)).toBe(1);
+  });
+});
+
+describe("parseLiabilitiesParam", () => {
+  it("is exclude unless the URL says include", () => {
+    expect(parseLiabilitiesParam(null)).toBe("exclude");
+    expect(parseLiabilitiesParam("include")).toBe("include");
+    expect(parseLiabilitiesParam("exclude")).toBe("exclude");
+    expect(parseLiabilitiesParam("bogus")).toBe("exclude");
   });
 });
 
