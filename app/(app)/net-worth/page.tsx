@@ -15,6 +15,7 @@ import { latestSnapshotDates, monthlyNetWorthSeries } from "@/lib/net-worth/seri
 import { groupAccountsByInstitution } from "@/lib/net-worth/group-by-institution";
 import { netWorthHeadline } from "@/lib/net-worth/valuation";
 import { listAccounts, listInstitutions } from "@/lib/repositories/accounts";
+import { listNetWorthTotals } from "@/lib/repositories/net-worth-totals";
 import { listSnapshots } from "@/lib/repositories/snapshots";
 import { parseViewPreference, VIEW_COOKIE } from "@/lib/view";
 import type { NetWorthSection, PriceLookup } from "@/types/net-worth";
@@ -24,10 +25,11 @@ export const metadata: Metadata = {
 };
 
 export default async function NetWorthPage() {
-  const [accounts, snapshots, institutions] = await Promise.all([
+  const [accounts, snapshots, institutions, netWorthTotals] = await Promise.all([
     listAccounts(),
     listSnapshots(),
     listInstitutions(),
+    listNetWorthTotals(),
   ]);
 
   // Nothing set up yet — walk the user into their first account (story 17). The
@@ -64,8 +66,9 @@ export default async function NetWorthPage() {
   // Recorded history for the trajectory chart (story 9). Built over *all*
   // accounts, not just open ones: a closed account's snapshots stay in the
   // series (its closing $0 keeps it flat rather than dropping it), so history
-  // never silently rewrites itself (ADR 0003; story 16).
-  const trajectory = monthlyNetWorthSeries(accounts, snapshots);
+  // never silently rewrites itself (ADR 0003; story 16). Imported month-level
+  // totals fill the history before the first check-in (#216 story 10).
+  const trajectory = monthlyNetWorthSeries(accounts, snapshots, netWorthTotals);
   // An account with any snapshot has history — it can be closed but not deleted,
   // and its class is locked. Drives the edit sheet's affordances.
   const accountsWithHistory = new Set(snapshots.map((s) => s.accountId));

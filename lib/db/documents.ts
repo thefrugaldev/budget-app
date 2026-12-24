@@ -141,6 +141,16 @@ export type SnapshotDocument = HouseholdOwned & Imported & {
   createdAt: Date;
 };
 
+// Imported month-level net-worth totals (#216, ADR 0003 addendum). Written only
+// by the archive importer (always carries `importRef`); one per (household,
+// month). `net` is the signed total (assets − liabilities) for `ym`.
+export type NetWorthTotalDocument = HouseholdOwned & Imported & {
+  _id: string;
+  ym: string; // "YYYY-MM"
+  net: number;
+  createdAt: Date;
+};
+
 // FIRE assumptions (#110 chunk 3, ADR 0003). **Exactly one document per
 // household** (unique index on `householdId`) holding only the knobs the user has
 // explicitly overridden — an absent field tracks its data-derived / constant

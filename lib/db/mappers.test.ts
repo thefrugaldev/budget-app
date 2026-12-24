@@ -5,6 +5,8 @@ import type {
   HouseholdDocument,
   InviteDocument,
   MemberDocument,
+  NetWorthTotalDocument,
+  SnapshotDocument,
   TargetSuggestionDismissalDocument,
   TransactionDocument,
   UserDocument,
@@ -14,6 +16,8 @@ import {
   toHousehold,
   toInvite,
   toMember,
+  toNetWorthTotal,
+  toSnapshot,
   toTargetSuggestionDismissal,
   toTransaction,
   toUser,
@@ -203,5 +207,37 @@ describe("toTargetSuggestionDismissal", () => {
       dismissedAgainstTarget: 1000,
       dismissedAt: "2026-07-15T12:34:56.000Z",
     });
+  });
+});
+
+describe("toSnapshot", () => {
+  const base: SnapshotDocument = {
+    _id: "s1",
+    accountId: "a1",
+    date: "2026-01-31",
+    value: 100,
+    createdAt: new Date("2026-01-31T00:00:00Z"),
+  };
+
+  it("leaves a check-in snapshot unflagged", () => {
+    expect(toSnapshot(base)).toEqual({ accountId: "a1", date: "2026-01-31", value: 100 });
+  });
+
+  it("flags an archive-imported snapshot", () => {
+    expect(toSnapshot({ ...base, importRef: "2026.xlsx!DebtsEquity!B2#0" }).imported).toBe(true);
+  });
+});
+
+describe("toNetWorthTotal", () => {
+  it("projects month and signed total, dropping persistence fields", () => {
+    const doc: NetWorthTotalDocument = {
+      _id: "t1",
+      householdId: "hh",
+      ym: "2024-03",
+      net: -1_250.5,
+      importRef: "nw!B10",
+      createdAt: new Date(),
+    };
+    expect(toNetWorthTotal(doc)).toEqual({ ym: "2024-03", net: -1_250.5 });
   });
 });

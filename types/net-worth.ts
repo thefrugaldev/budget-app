@@ -66,6 +66,13 @@ export type Snapshot = {
   accountId: string;
   date: string; // ISO "YYYY-MM-DD"
   value: number;
+  /**
+   * True when the snapshot came from the Excel archive (its document carries an
+   * `importRef` — the DebtsEquity liability history, #118 chunk 7); absent on
+   * check-in/close snapshots. The series uses it to find the first *check-in*
+   * month, from which recorded snapshots outrank imported net-worth totals (#216).
+   */
+  imported?: true;
 };
 
 /**
@@ -165,6 +172,18 @@ export type NetWorthHeadline = {
   /** Sum of open liability-account values, as a positive magnitude. */
   liabilities: number;
   /** `assets − liabilities`. */
+  net: number;
+};
+
+/**
+ * An imported month-level net-worth figure from the archive's net-worth export
+ * (#216, ADR 0003 addendum): the household's total net worth for `ym`, signed.
+ * Fills the history before the first check-in, when no per-account snapshots
+ * exist to sum. Never part of nest-egg/FIRE math (it mixes property and
+ * liabilities into one number).
+ */
+export type NetWorthTotal = {
+  ym: string; // "YYYY-MM"
   net: number;
 };
 
