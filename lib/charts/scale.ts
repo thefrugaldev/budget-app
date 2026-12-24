@@ -137,3 +137,15 @@ export function niceScale(
   }
   return { niceMin, niceMax, ticks, step };
 }
+
+/**
+ * Which of `count` axis labels to draw so at most about `maxLabels` show: the
+ * first, the last, and every `ceil(count / maxLabels)`th between. Keeps a long
+ * monthly axis from crowding while its ends stay labelled. A stride label
+ * within half a step of the last is dropped so the two don't collide.
+ */
+export function labelStride(count: number, maxLabels: number): (i: number) => boolean {
+  const step = Math.max(1, Math.ceil(count / Math.max(1, maxLabels)));
+  const last = count - 1;
+  return (i) => i === 0 || i === last || (i % step === 0 && (step === 1 || last - i > step / 2));
+}

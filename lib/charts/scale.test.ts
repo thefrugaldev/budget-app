@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bandScale, domainMax, extentScale, linearScale, niceScale, spreadX } from "./scale";
+import { bandScale, domainMax, extentScale, labelStride, linearScale, niceScale, spreadX } from "./scale";
 
 describe("domainMax", () => {
   it("returns the largest value with no headroom", () => {
@@ -150,5 +150,28 @@ describe("niceScale", () => {
     const { ticks, step } = niceScale(0, 0, 4);
     expect(step).toBeGreaterThan(0);
     expect(ticks.every((t) => Number.isFinite(t))).toBe(true);
+  });
+});
+
+describe("labelStride", () => {
+  it("labels everything when it fits", () => {
+    const show = labelStride(5, 7);
+    expect([0, 1, 2, 3, 4].map(show)).toEqual([true, true, true, true, true]);
+  });
+
+  it("thins a long axis but keeps both ends", () => {
+    const show = labelStride(24, 7);
+    // step = ceil(24 / 7) = 4
+    expect(Array.from({ length: 24 }, (_, i) => i).filter(show)).toEqual([0, 4, 8, 12, 16, 20, 23]);
+  });
+
+  it("drops a stride label that would crowd the last one", () => {
+    const show = labelStride(12, 8);
+    // step = 2; index 10 sits right beside the last (11), so it's dropped.
+    expect(Array.from({ length: 12 }, (_, i) => i).filter(show)).toEqual([0, 2, 4, 6, 8, 11]);
+  });
+
+  it("handles an empty axis", () => {
+    expect(labelStride(0, 7)(0)).toBe(true);
   });
 });

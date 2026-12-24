@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import { fmtCompact } from "@/lib/budget";
 import { areaPath, linePath } from "@/lib/charts/path";
-import { extentScale, niceScale, spreadX } from "@/lib/charts/scale";
-import { cn } from "@/lib/utils";
+import { extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
+import type { PointDetail } from "@/types/charts";
 
+import { ChartTooltip } from "./ChartTooltip";
 import { ValueGridlines } from "./ValueGridlines";
 
 /**
@@ -37,9 +38,6 @@ import { ValueGridlines } from "./ValueGridlines";
  * there's nothing for reduced-motion to disable.
  */
 export type LinePoint = { label: string; value: number };
-// `detailClassName` lets the caller tone the change line (e.g. a signal token) —
-// the primitive stays domain-agnostic and doesn't decide what "good" means.
-export type PointDetail = { title: string; detail?: string; detailClassName?: string };
 
 const W = 680;
 const H = 200;
@@ -98,8 +96,7 @@ export function LineChart({
   const gap = points.length > 1 ? innerW / (points.length - 1) : innerW;
 
   // Sparse x labels: aim for ~7 max so a 12-month series doesn't crowd.
-  const labelStep = Math.max(1, Math.ceil(points.length / 7));
-  const showXLabel = (i: number) => i === 0 || i === points.length - 1 || i % labelStep === 0;
+  const showXLabel = labelStride(points.length, 7);
 
   return (
     <div className="relative touch-manipulation">
@@ -180,38 +177,17 @@ export function LineChart({
           })}
       </svg>
 
-      {/* Visual tooltip for the active point. aria-hidden: its data already
-          reaches AT via the point aria-labels and the caller's data table.
-          Positioned in the wrapper's percentage space (the SVG fills the
-          wrapper, so viewBox units map linearly); anchored inward at the edges
-          so first/last tooltips don't clip. */}
-      {interactive &&
-        active !== null &&
-        (() => {
-          const d = formatPoint(points[active], active, points);
-          const anchor = active === 0 ? "0" : active === points.length - 1 ? "-100%" : "-50%";
-          return (
-            <div
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute z-10 text-popover-foreground",
-                "whitespace-nowrap rounded-lg bg-popover px-2.5 py-1.5 text-xs shadow-md ring-1 ring-border",
-              )}
-              style={{
-                left: `${(coords[active].x / W) * 100}%`,
-                top: `${(coords[active].y / H) * 100}%`,
-                transform: `translate(${anchor}, calc(-100% - 10px))`,
-              }}
-            >
-              <p className="font-medium tabular-nums">{d.title}</p>
-              {d.detail && (
-                <p className={cn("mt-0.5 tabular-nums", d.detailClassName ?? "text-muted-foreground")}>
-                  {d.detail}
-                </p>
-              )}
-            </div>
-          );
-        })()}
+      {/* Visual tooltip for the active point; anchored inward at the edges. */}
+      {interactive && active !== null && (
+        <ChartTooltip
+          x={coords[active].x}
+          y={coords[active].y}
+          viewWidth={W}
+          viewHeight={H}
+          align={active === 0 ? "start" : active === points.length - 1 ? "end" : "middle"}
+          detail={formatPoint(points[active], active, points)}
+        />
+      )}
     </div>
   );
 }
