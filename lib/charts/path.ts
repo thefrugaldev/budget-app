@@ -29,3 +29,34 @@ export function areaPath(points: readonly Point[], baselineY: number): string {
   const last = points[points.length - 1];
   return `${linePath(points)} L ${round(last.x)} ${round(baselineY)} L ${round(first.x)} ${round(baselineY)} Z`;
 }
+
+/**
+ * A polyline with gaps: `null` entries break the line, so a series with missing
+ * values (a month that hasn't happened yet) stops there and resumes at the next
+ * value instead of dropping to zero. Each defined run becomes its own `M … L …`
+ * subpath; a lone value between gaps is a bare `M`, so the caller should mark
+ * it (it has no length to stroke). `""` when nothing is defined.
+ */
+export function gappedLinePath(points: readonly (Point | null)[]): string {
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  for (const p of points) {
+    if (p) {
+      run.push(p);
+    } else if (run.length > 0) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length > 0) runs.push(run);
+  return runs.map(linePath).join(" ");
+}
+
+// Stroke patterns that tell lines apart by shape, not color alone: solid,
+// dashed, dotted, dash-dot. Cycles past four series.
+const DASHES = [undefined, "6 4", "1.5 3.5", "8 3 1.5 3"] as const;
+
+/** The `stroke-dasharray` for the `index`th series of a multi-line chart (`undefined` = solid). */
+export function seriesDash(index: number): string | undefined {
+  return DASHES[index % DASHES.length];
+}

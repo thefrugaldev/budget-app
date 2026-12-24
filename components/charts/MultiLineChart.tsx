@@ -1,0 +1,108 @@
+"use client";
+
+import { fmt, fmtCompact } from "@/lib/budget";
+import { gappedLinePath, seriesDash } from "@/lib/charts/path";
+import type { LineSeries, PointDetail } from "@/types/charts";
+
+import { ChartLegend } from "./ChartLegend";
+import { LinePlot } from "./LinePlot";
+
+/**
+ * Several value series over the same x slots (#216 chunk 7): this year against
+ * prior years month by month (C7, C8), or expenses against savings (C9). Draws
+ * into the shared `LinePlot` frame, like the single-series `LineChart`.
+ *
+ * - **Series identity is never color alone.** Each line also gets its own dash
+ *   pattern (solid, dashed, dotted, dash-dot, from `seriesDash` unless the
+ *   series sets `dash`), the legend names it beside a matching stroke sample,
+ *   and the tooltip and point labels name every series in text.
+ * - **Missing values break the line.** A `null` (a month that hasn't happened
+ *   yet) ends the line there rather than dropping it to zero; each series' last
+ *   value gets a marker, so a line that stops early still reads as finished.
+ * - **Hover/focus** reveals every series' value for that slot. Pass `detail` to
+ *   override the default wording: one "Series $value" line per series.
+ */
+export function MultiLineChart({
+  labels,
+  series,
+  ariaLabel,
+  baseline = "zero",
+  formatAxis = fmtCompact,
+  formatValue = fmt,
+  maxLabels,
+  detail,
+}: {
+  /** One x label per slot, left to right. */
+  labels: string[];
+  /** The lines, each with one value per slot. Listed in legend order. */
+  series: LineSeries[];
+  /** Names the chart for screen readers. Required: never unlabeled. */
+  ariaLabel: string;
+  baseline?: "zero" | "fit";
+  formatAxis?: (value: number) => string;
+  /** Full value format for the default tooltip. */
+  formatValue?: (value: number) => string;
+  /** About how many x labels to show before thinning them. */
+  maxLabels?: number;
+  /** What slot `i` says on hover/focus. Defaults to every series' value. */
+  detail?: (i: number) => PointDetail;
+}) {
+  const styled = series.map((s, i) => ({ ...s, dash: s.dash ?? seriesDash(i) }));
+  const values = styled.flatMap((s) => s.values.filter((v): v is number => v !== null));
+  if (labels.length === 0 || values.length === 0) return null;
+
+  const defaultDetail = (i: number): PointDetail => {
+    const parts = styled.flatMap((s) => {
+      const v = s.values[i];
+      return v === null || v === undefined ? [] : [`${s.label} ${formatValue(v)}`];
+    });
+    return { title: labels[i], detail: parts.length > 0 ? parts.join("\n") : "No data" };
+  };
+  const anchor = (i: number) => {
+    const at = styled.flatMap((s) => (s.values[i] === null || s.values[i] === undefined ? [] : [s.values[i] as number]));
+    return at.length > 0 ? Math.max(...at) : null;
+  };
+
+  return (
+    <div>
+      <LinePlot
+        labels={labels}
+        values={values}
+        ariaLabel={ariaLabel}
+        baseline={baseline}
+        formatAxis={formatAxis}
+        maxLabels={maxLabels}
+        detail={detail ?? defaultDetail}
+        anchor={anchor}
+      >
+        {(g, active) =>
+          styled.map((s) => {
+            const coords = s.values.map((v, i) =>
+              v === null || v === undefined ? null : { x: g.xAt(i), y: g.yAt(v) },
+            );
+            const lastIndex = coords.findLastIndex((c) => c !== null);
+            const lastPoint = lastIndex >= 0 ? coords[lastIndex] : null;
+            const activePoint = active !== null ? coords[active] : null;
+            return (
+              <g key={s.key} className={s.colorClass}>
+                <path
+                  d={gappedLinePath(coords)}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeDasharray={s.dash}
+                  strokeLinecap="round"
+                />
+                {lastPoint && <circle cx={lastPoint.x} cy={lastPoint.y} r={3} className="fill-current" />}
+                {activePoint && (
+                  <circle cx={activePoint.x} cy={activePoint.y} r={4.5} className="fill-current" />
+                )}
+              </g>
+            );
+          })
+        }
+      </LinePlot>
+      <ChartLegend series={styled} mark="line" className="mt-2" />
+    </div>
+  );
+}

@@ -7,9 +7,22 @@
  *   - saving.ts          trailing expenses vs. savings, savings rate by year (C9–C10)
  *   - net-worth.ts       monthly change and same month each year, over `monthlyNetWorthSeries` (C1–C3)
  *   - growth-sources.ts  net-worth change split into saved vs. market (C4–C5)
+ *   - coverage.ts        how much history each source has, and whether a chart is ready
+ *   - catalog.ts         the page's sections and charts: titles, one-liners, requirements
+ *   - params.ts          URL params for the per-chart controls
  */
 export { monthlyFlows } from "./monthly-flows";
 export { expensesByYear, monthlyExpensesByYear, runningExpensesByYear } from "./spending";
 export { savingsRateByYear, trailingFlows } from "./saving";
 export { monthlyNetWorthChange, sameMonthComparison } from "./net-worth";
 export { growthSources } from "./growth-sources";
+export { chartAvailability, trendsCoverage } from "./coverage";
+export { TRENDS_SECTIONS } from "./catalog";
+export {
+  GROWTH_PERIODS,
+  TRENDS_PARAMS,
+  monthOfYm,
+  parseMonthParam,
+  parsePeriodParam,
+  parseYearsBackParam,
+} from "./params";

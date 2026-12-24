@@ -42,7 +42,13 @@ describe("NAV_ITEMS", () => {
 
   it("the More overflow holds the entry/rarely-opened surfaces (story 15)", () => {
     const more = NAV_ITEMS.filter((i) => i.mobileTab === "more").map((i) => i.href);
-    expect(more).toEqual(["/categories", "/income", "/settings"]);
+    expect(more).toEqual(["/categories", "/income", "/trends", "/settings"]);
+  });
+
+  it("Trends sits beside Net worth on desktop and in More on mobile (#216)", () => {
+    const hrefs = NAV_ITEMS.map((item) => item.href);
+    expect(hrefs.indexOf("/trends")).toBe(hrefs.indexOf("/net-worth") + 1);
+    expect(NAV_ITEMS.find((item) => item.href === "/trends")?.mobileTab).toBe("more");
   });
 
   it("FIRE is a live destination — its placeholder marker came off with #110 chunk 6", () => {

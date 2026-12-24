@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { areaPath, linePath } from "./path";
+import { areaPath, gappedLinePath, linePath, seriesDash } from "./path";
 
 describe("linePath", () => {
   it("moves to the first point then lines to the rest", () => {
@@ -32,5 +32,43 @@ describe("areaPath", () => {
 
   it("is empty for no points", () => {
     expect(areaPath([], 30)).toBe("");
+  });
+});
+
+describe("gappedLinePath", () => {
+  it("draws one subpath when nothing is missing", () => {
+    expect(gappedLinePath([{ x: 0, y: 1 }, { x: 5, y: 2 }])).toBe("M 0 1 L 5 2");
+  });
+
+  it("breaks the line at a gap and resumes after it", () => {
+    expect(
+      gappedLinePath([{ x: 0, y: 1 }, { x: 5, y: 2 }, null, { x: 15, y: 3 }, { x: 20, y: 4 }]),
+    ).toBe("M 0 1 L 5 2 M 15 3 L 20 4");
+  });
+
+  it("stops where trailing values are missing (a month not reached yet)", () => {
+    expect(gappedLinePath([{ x: 0, y: 1 }, { x: 5, y: 2 }, null, null])).toBe("M 0 1 L 5 2");
+  });
+
+  it("skips leading gaps", () => {
+    expect(gappedLinePath([null, { x: 5, y: 2 }, { x: 10, y: 3 }])).toBe("M 5 2 L 10 3");
+  });
+
+  it("is empty when nothing is defined", () => {
+    expect(gappedLinePath([null, null])).toBe("");
+    expect(gappedLinePath([])).toBe("");
+  });
+});
+
+describe("seriesDash", () => {
+  it("starts solid, then gives each further series a distinct pattern", () => {
+    const first4 = [0, 1, 2, 3].map(seriesDash);
+    expect(first4[0]).toBeUndefined();
+    expect(new Set(first4).size).toBe(4);
+  });
+
+  it("cycles past the last pattern", () => {
+    expect(seriesDash(4)).toBe(seriesDash(0));
+    expect(seriesDash(5)).toBe(seriesDash(1));
   });
 });
