@@ -8,6 +8,7 @@
  *   - net-worth.ts       monthly change and same month each year, over `monthlyNetWorthSeries` (C1–C3)
  *   - same-month-format.ts  words for the same-month chart: growth since, tooltips, summary (C3)
  *   - growth-sources.ts  net-worth change split into saved vs. market (C4–C5)
+ *   - growth-sources-format.ts  words for the growth-sources chart: period names, tooltips, summary (C4–C5)
  *   - coverage.ts        how much history each source has, and whether a chart is ready
  *   - catalog.ts         the page's sections and charts: titles, one-liners, requirements
  *   - params.ts          URL params for the per-chart controls
@@ -23,6 +24,15 @@ export {
   sameMonthSummary,
 } from "./same-month-format";
 export { growthSources } from "./growth-sources";
+export {
+  CHANGE_LABEL,
+  MARKET_LABEL,
+  SAVED_LABEL,
+  growthPeriodLabel,
+  growthPeriodName,
+  growthSourceDetail,
+  growthSourcesSummary,
+} from "./growth-sources-format";
 export { chartAvailability, trendsCoverage } from "./coverage";
 export { TRENDS_SECTIONS } from "./catalog";
 export {

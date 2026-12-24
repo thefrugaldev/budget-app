@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fmt } from "./format";
+import { fmt, fmtSigned } from "./format";
 
 describe("fmt", () => {
   it("shows whole dollars once the magnitude clears $100", () => {
@@ -19,5 +19,17 @@ describe("fmt", () => {
     expect(fmt(-300_000)).toBe("-$300,000");
     // A small negative still keeps cents — a $12.50 refund reads honestly.
     expect(fmt(-12.5)).toBe("-$12.50");
+  });
+});
+
+describe("fmtSigned", () => {
+  it("signs a gain with + and a loss with a true minus", () => {
+    expect(fmtSigned(1_200)).toBe("+$1,200");
+    expect(fmtSigned(-300)).toBe("−$300");
+    expect(fmtSigned(-12.5)).toBe("−$12.50");
+  });
+
+  it("leaves zero unsigned", () => {
+    expect(fmtSigned(0)).toBe("$0");
   });
 });

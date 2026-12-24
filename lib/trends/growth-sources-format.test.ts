@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+
+import type { GrowthSource } from "@/types/trends";
+
+import {
+  growthPeriodLabel,
+  growthPeriodName,
+  growthSourceDetail,
+  growthSourcesSummary,
+} from "./growth-sources-format";
+
+const source = (over: Partial<GrowthSource>): GrowthSource => ({
+  key: "2025",
+  fromYm: "2025-01",
+  toYm: "2025-12",
+  change: 80_000,
+  saved: 60_000,
+  market: 20_000,
+  ...over,
+});
+
+describe("growthPeriodLabel", () => {
+  it("uses the year for yearly periods and the last month otherwise", () => {
+    expect(growthPeriodLabel(source({}), "yearly")).toBe("2025");
+    expect(growthPeriodLabel(source({ key: "2026-06", fromYm: "2026-06", toYm: "2026-06" }), "monthly")).toBe("Jun 2026");
+    expect(growthPeriodLabel(source({ key: "2026-06", fromYm: "2025-07", toYm: "2026-06" }), "rolling12")).toBe("Jun 2026");
+  });
+});
+
+describe("growthPeriodName", () => {
+  it("names a full year by its number", () => {
+    expect(growthPeriodName(source({}), "yearly")).toBe("2025");
+  });
+
+  it("names a partial year by its months", () => {
+    expect(growthPeriodName(source({ key: "2026", fromYm: "2026-01", toYm: "2026-11" }), "yearly")).toBe("Jan–Nov 2026");
+    expect(growthPeriodName(source({ key: "2020", fromYm: "2020-03", toYm: "2020-12" }), "yearly")).toBe("Mar–Dec 2020");
+  });
+
+  it("names a month, and a rolling 12 by the month it ends", () => {
+    expect(growthPeriodName(source({ fromYm: "2026-06", toYm: "2026-06" }), "monthly")).toBe("June 2026");
+    expect(growthPeriodName(source({ fromYm: "2025-07", toYm: "2026-06" }), "rolling12")).toBe("12 months to June 2026");
+  });
+});
+
+describe("growthSourceDetail", () => {
+  it("gives the change and both halves, signed", () => {
+    expect(growthSourceDetail(source({ change: -5_000, saved: 3_000, market: -8_000 }), "yearly")).toEqual({
+      title: "2025",
+      detail: "Net worth down $5,000\nWhat you saved +$3,000\nMarket and other growth −$8,000",
+    });
+  });
+
+  it("says no change when the period was flat", () => {
+    expect(growthSourceDetail(source({ change: 0, saved: 0, market: 0 }), "yearly").detail).toBe(
+      "No change in net worth\nWhat you saved $0\nMarket and other growth $0",
+    );
+  });
+});
+
+describe("growthSourcesSummary", () => {
+  it("describes the latest period", () => {
+    const sources = [source({ key: "2024", fromYm: "2024-01", toYm: "2024-12" }), source({ key: "2025" })];
+    expect(growthSourcesSummary(sources, "yearly")).toBe(
+      "2025: net worth up $80,000, of which +$60,000 you saved and +$20,000 market and other growth.",
+    );
+  });
+
+  it("signs a market loss", () => {
+    expect(
+      growthSourcesSummary([source({ fromYm: "2026-08", toYm: "2026-08", change: -10_000, saved: 5_000, market: -15_000 })], "monthly"),
+    ).toBe("August 2026: net worth down $10,000, of which +$5,000 you saved and −$15,000 market and other growth.");
+  });
+
+  it("is empty with no periods", () => {
+    expect(growthSourcesSummary([], "yearly")).toBe("");
+  });
+});

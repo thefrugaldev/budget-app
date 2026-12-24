@@ -6,6 +6,7 @@ import { MonthControl } from "@/components/trends/MonthControl";
 import { PeriodControl } from "@/components/trends/PeriodControl";
 import { TrendsChartCard } from "@/components/trends/TrendsChartCard";
 import { TrendsSection } from "@/components/trends/TrendsSection";
+import { GrowthSources } from "@/components/trends/net-worth/GrowthSources";
 import { MonthlyNetWorthChange } from "@/components/trends/net-worth/MonthlyNetWorthChange";
 import { NetWorthOverTime } from "@/components/trends/net-worth/NetWorthOverTime";
 import { SameMonthControls } from "@/components/trends/net-worth/SameMonthControls";
@@ -24,6 +25,7 @@ import {
   monthlyFlows,
   trendsCoverage,
 } from "@/lib/trends";
+import type { MonthlyTrendPoint } from "@/types/budget";
 import type { NetWorthPoint } from "@/types/net-worth";
 import type { TrendsCoverage } from "@/types/trends";
 
@@ -42,7 +44,7 @@ const CONTAINER =
  * The shell (chunk 7) lays out the three sections, every chart's card with
  * its title, one-liner and controls, and empty/limited states from recorded
  * coverage. Charts replace the placeholders chunk by chunk: C1 and C2 landed
- * in chunk 8, C3 in chunk 9.
+ * in chunk 8, C3 in chunk 9, C4/C5 in chunk 11.
  */
 export default async function TrendsPage() {
   const [accounts, snapshots, transactions, categories] = await Promise.all([
@@ -79,7 +81,7 @@ export default async function TrendsPage() {
               availability={chartAvailability(coverage, chart.requirement)}
               controls={controlsFor(chart.id, coverage, series)}
             >
-              {chartFor(chart.id, series)}
+              {chartFor(chart.id, series, flows)}
             </TrendsChartCard>
           ))}
         </TrendsSection>
@@ -89,7 +91,7 @@ export default async function TrendsPage() {
 }
 
 /** The chart drawn in a card; charts not shipped yet keep the placeholder. */
-function chartFor(id: string, series: NetWorthPoint[]): ReactNode {
+function chartFor(id: string, series: NetWorthPoint[], flows: MonthlyTrendPoint[]): ReactNode {
   switch (id) {
     case "C1":
       return <NetWorthOverTime series={series} />;
@@ -100,6 +102,13 @@ function chartFor(id: string, series: NetWorthPoint[]): ReactNode {
       return (
         <Suspense fallback={null}>
           <SameMonthEachYear series={series} />
+        </Suspense>
+      );
+    case "C4-C5":
+      // Reads its period from the URL, so it needs a Suspense boundary too.
+      return (
+        <Suspense fallback={null}>
+          <GrowthSources series={series} flows={flows} />
         </Suspense>
       );
     default:
