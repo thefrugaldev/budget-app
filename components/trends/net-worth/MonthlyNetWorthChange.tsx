@@ -1,13 +1,13 @@
 "use client";
 
-import { useTrendsNetWorthView } from "@/hooks/useTrendsNetWorthView";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { ChartLegend } from "@/components/charts/ChartLegend";
 import { DivergingColumns } from "@/components/charts/DivergingColumns";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { direction, directionLabel } from "@/lib/charts/columns";
-import { ASSETS_ONLY, monthlyNetWorthChange } from "@/lib/trends";
+import { monthlyNetWorthChange } from "@/lib/trends";
 import type { NetWorthChange } from "@/types/trends";
+import type { NetWorthPoint } from "@/types/net-worth";
 
 const UP = "text-chart-2";
 const DOWN = "text-chart-3";
@@ -25,8 +25,7 @@ function changeWords(change: number): string {
  * labels, the up/down count and the sr-only table all say "Up" or "Down" in
  * words. The legend names the two colors.
  */
-export function MonthlyNetWorthChange() {
-  const { series, assetsOnly } = useTrendsNetWorthView();
+export function MonthlyNetWorthChange({ series }: { series: NetWorthPoint[] }) {
   const changes: NetWorthChange[] = monthlyNetWorthChange(series);
   if (changes.length === 0) return null;
 
@@ -34,7 +33,7 @@ export function MonthlyNetWorthChange() {
   const down = changes.filter((c) => direction(c.change) === "down").length;
   const summary =
     `${up} up month${up === 1 ? "" : "s"} and ${down} down month${down === 1 ? "" : "s"} ` +
-    `since ${monthLabel(series[0].ym)}${assetsOnly ? `, ${ASSETS_ONLY}` : ""}.`;
+    `since ${monthLabel(series[0].ym)}.`;
 
   return (
     <>
