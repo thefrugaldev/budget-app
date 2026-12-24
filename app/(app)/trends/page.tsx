@@ -6,13 +6,12 @@ import { MonthControl } from "@/components/trends/MonthControl";
 import { PeriodControl } from "@/components/trends/PeriodControl";
 import { TrendsChartCard } from "@/components/trends/TrendsChartCard";
 import { TrendsSection } from "@/components/trends/TrendsSection";
-import { LiabilitiesControl } from "@/components/trends/net-worth/LiabilitiesControl";
 import { MonthlyNetWorthChange } from "@/components/trends/net-worth/MonthlyNetWorthChange";
 import { NetWorthOverTime } from "@/components/trends/net-worth/NetWorthOverTime";
 import { SameMonthControls } from "@/components/trends/net-worth/SameMonthControls";
 import { SameMonthEachYear } from "@/components/trends/net-worth/SameMonthEachYear";
-import { TrendsNetWorthProvider } from "@/components/trends/net-worth/TrendsNetWorthProvider";
 import { currentMonthKey } from "@/lib/budget";
+import { monthlyNetWorthSeries } from "@/lib/net-worth/series";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
 import { listSnapshots } from "@/lib/repositories/snapshots";
@@ -24,8 +23,8 @@ import {
   monthOfYm,
   monthlyFlows,
   trendsCoverage,
-  trendsNetWorthSeries,
 } from "@/lib/trends";
+import type { NetWorthPoint } from "@/types/net-worth";
 import type { TrendsCoverage } from "@/types/trends";
 
 export const metadata: Metadata = {
@@ -43,7 +42,7 @@ const CONTAINER =
  * The shell (chunk 7) lays out the three sections, every chart's card with
  * its title, one-liner and controls, and empty/limited states from recorded
  * coverage. Charts replace the placeholders chunk by chunk: C1 and C2 landed
- * in chunk 8, C3 in chunk 9; chunk 10 added the liabilities switch.
+ * in chunk 8, C3 in chunk 9.
  */
 export default async function TrendsPage() {
   const [accounts, snapshots, transactions, categories] = await Promise.all([
@@ -53,12 +52,11 @@ export default async function TrendsPage() {
     listCategories(),
   ]);
 
-  // The Net worth page's monthly series, assets only and with liabilities
-  // (stories 8, 31; the switch picks one on the client), and the same
-  // spent/saved bucketing Pulse uses. Both series span the same months.
-  const netWorth = trendsNetWorthSeries(accounts, snapshots);
+  // The same monthly series the Net worth page's trajectory draws (story 8),
+  // and the same spent/saved bucketing Pulse uses.
+  const series = monthlyNetWorthSeries(accounts, snapshots);
   const flows = monthlyFlows(transactions, categories, currentMonthKey());
-  const coverage = trendsCoverage(netWorth.exclude, flows);
+  const coverage = trendsCoverage(series, flows);
 
   return (
     <div className={CONTAINER}>
@@ -71,43 +69,37 @@ export default async function TrendsPage() {
         </p>
       </header>
 
-      <TrendsNetWorthProvider series={netWorth}>
-        {TRENDS_SECTIONS.map((section) => (
-          <TrendsSection
-            key={section.key}
-            title={section.title}
-            controls={sectionControlsFor(section.key, netWorth.liabilitiesFromYm)}
-          >
-            {section.charts.map((chart) => (
-              <TrendsChartCard
-                key={chart.id}
-                title={chart.title}
-                description={chart.description}
-                availability={chartAvailability(coverage, chart.requirement)}
-                controls={controlsFor(chart.id, coverage)}
-              >
-                {chartFor(chart.id)}
-              </TrendsChartCard>
-            ))}
-          </TrendsSection>
-        ))}
-      </TrendsNetWorthProvider>
+      {TRENDS_SECTIONS.map((section) => (
+        <TrendsSection key={section.key} title={section.title}>
+          {section.charts.map((chart) => (
+            <TrendsChartCard
+              key={chart.id}
+              title={chart.title}
+              description={chart.description}
+              availability={chartAvailability(coverage, chart.requirement)}
+              controls={controlsFor(chart.id, coverage, series)}
+            >
+              {chartFor(chart.id, series)}
+            </TrendsChartCard>
+          ))}
+        </TrendsSection>
+      ))}
     </div>
   );
 }
 
 /** The chart drawn in a card; charts not shipped yet keep the placeholder. */
-function chartFor(id: string): ReactNode {
+function chartFor(id: string, series: NetWorthPoint[]): ReactNode {
   switch (id) {
     case "C1":
-      return <NetWorthOverTime />;
+      return <NetWorthOverTime series={series} />;
     case "C2":
-      return <MonthlyNetWorthChange />;
+      return <MonthlyNetWorthChange series={series} />;
     case "C3":
       // Reads its month and years-back from the URL, so it needs a Suspense boundary.
       return (
         <Suspense fallback={null}>
-          <SameMonthEachYear />
+          <SameMonthEachYear series={series} />
         </Suspense>
       );
     default:
@@ -116,28 +108,15 @@ function chartFor(id: string): ReactNode {
 }
 
 /**
- * Section-wide controls: the Net worth section's liabilities switch (story 31),
- * shown only when liabilities have been recorded (otherwise both series match).
- */
-function sectionControlsFor(key: string, liabilitiesFromYm: string | null): ReactNode {
-  if (key !== "net-worth" || liabilitiesFromYm === null) return null;
-  return (
-    <Suspense fallback={null}>
-      <LiabilitiesControl liabilitiesFromYm={liabilitiesFromYm} />
-    </Suspense>
-  );
-}
-
-/**
  * Each chart's own controls (per-chart, not a page-wide scope), defaulting to
  * the newest month with data (story 7). They read the URL, so they sit in a
  * Suspense boundary.
  */
-function controlsFor(id: string, coverage: TrendsCoverage): ReactNode {
+function controlsFor(id: string, coverage: TrendsCoverage, series: NetWorthPoint[]): ReactNode {
   const { netWorth, flows } = coverage;
   let controls: ReactNode = null;
   if (id === "C3" && netWorth) {
-    controls = <SameMonthControls />;
+    controls = <SameMonthControls series={series} />;
   } else if (id === "C4-C5") {
     controls = <PeriodControl />;
   } else if (id === "C6" && flows) {

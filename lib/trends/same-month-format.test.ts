@@ -79,12 +79,6 @@ describe("sameMonthSummary", () => {
     expect(sameMonthSummary(comparison("2026-06", 0), "2026-12")).toContain("No earlier year to compare yet.");
   });
 
-  it("sets a qualifier beside the compared figure", () => {
-    expect(sameMonthSummary(comparison("2026-06", 2), "2026-12", "assets only")).toBe(
-      "June 2026: $1,500 (assets only). Compared with the same month in 2 earlier years.",
-    );
-  });
-
   it("explains falling back to last year's month (story 14)", () => {
     expect(sameMonthSummary(comparison("2025-09", 1), "2026-06")).toBe(
       "September 2025: $1,500. Compared with the same month in 1 earlier year. " +

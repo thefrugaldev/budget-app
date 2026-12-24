@@ -44,10 +44,9 @@ export function sameMonthPointDetail(row: SameMonthRow, anchorYm: string): Point
 /**
  * One sentence on what the chart compares. When the chosen month hasn't
  * happened yet in the latest year, it says so and names the year used instead
- * (story 14), so the shift is never silent. `qualifier` (for example "assets
- * only", #216 chunk 10) is set in parentheses beside the compared figure.
+ * (story 14), so the shift is never silent.
  */
-export function sameMonthSummary(comparison: SameMonthComparison, latestYm: string, qualifier?: string): string {
+export function sameMonthSummary(comparison: SameMonthComparison, latestYm: string): string {
   const prior = comparison.rows.length - 1;
   const against =
     prior === 0 ? "No earlier year to compare yet." : `Compared with the same month in ${prior} earlier year${prior === 1 ? "" : "s"}.`;
@@ -56,6 +55,5 @@ export function sameMonthSummary(comparison: SameMonthComparison, latestYm: stri
     comparison.anchorYm.slice(0, 4) < latestYm.slice(0, 4)
       ? ` ${anchor.split(" ")[0]} ${latestYm.slice(0, 4)} isn't recorded yet, so this uses ${anchor}.`
       : "";
-  const figure = `${fmt(comparison.rows[0].net)}${qualifier ? ` (${qualifier})` : ""}`;
-  return `${anchor}: ${figure}. ${against}${fallback}`;
+  return `${anchor}: ${fmt(comparison.rows[0].net)}. ${against}${fallback}`;
 }

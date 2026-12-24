@@ -1,17 +1,11 @@
 "use client";
 
-import { useTrendsNetWorthView } from "@/hooks/useTrendsNetWorthView";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { GroupedColumns } from "@/components/charts/GroupedColumns";
 import { useSameMonthView } from "@/hooks/useSameMonthView";
 import { fmt, monthLabel } from "@/lib/budget";
-import {
-  ASSETS_ONLY,
-  growthSinceAmount,
-  growthSincePercent,
-  sameMonthPointDetail,
-  sameMonthSummary,
-} from "@/lib/trends";
+import { growthSinceAmount, growthSincePercent, sameMonthPointDetail, sameMonthSummary } from "@/lib/trends";
+import type { NetWorthPoint } from "@/types/net-worth";
 
 const SERIES = [{ key: "net", label: "Net worth", colorClass: "text-chart-1" }];
 
@@ -22,13 +16,12 @@ const SERIES = [{ key: "net", label: "Net worth", colorClass: "text-chart-1" }];
  * controls keep in the URL. Beneath it, a visible table gives each year's
  * exact growth since then, as an amount and a percentage (story 15).
  */
-export function SameMonthEachYear() {
-  const { series, assetsOnly } = useTrendsNetWorthView();
+export function SameMonthEachYear({ series }: { series: NetWorthPoint[] }) {
   const { comparison } = useSameMonthView(series);
   if (!comparison || series.length === 0) return null;
 
   const { anchorYm, rows } = comparison;
-  const summary = sameMonthSummary(comparison, series[series.length - 1].ym, assetsOnly ? ASSETS_ONLY : undefined);
+  const summary = sameMonthSummary(comparison, series[series.length - 1].ym);
   const oldestFirst = [...rows].reverse();
   const earlier = rows.slice(1);
   const monthName = monthLabel(anchorYm).split(" ")[0];
