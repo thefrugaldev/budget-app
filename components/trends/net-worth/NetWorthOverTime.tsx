@@ -1,10 +1,11 @@
 "use client";
 
+import { useTrendsNetWorthView } from "@/hooks/useTrendsNetWorthView";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { LineChart } from "@/components/charts/LineChart";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { netWorthPointDetail } from "@/lib/net-worth/point-detail";
-import type { NetWorthPoint } from "@/types/net-worth";
+import { ASSETS_ONLY } from "@/lib/trends";
 
 /**
  * Net worth over time (#216 C1, story 9): the whole recorded history as one
@@ -14,11 +15,12 @@ import type { NetWorthPoint } from "@/types/net-worth";
  * before, worded the same way. A one-line summary states the start and end in
  * text, and an sr-only table carries every month.
  */
-export function NetWorthOverTime({ series }: { series: NetWorthPoint[] }) {
+export function NetWorthOverTime() {
+  const { series, assetsOnly } = useTrendsNetWorthView();
   if (series.length === 0) return null;
   const first = series[0];
   const last = series[series.length - 1];
-  const summary = `From ${fmt(first.net)} in ${monthLabel(first.ym)} to ${fmt(last.net)} in ${monthLabel(last.ym)}.`;
+  const summary = `From ${fmt(first.net)} in ${monthLabel(first.ym)} to ${fmt(last.net)} in ${monthLabel(last.ym)}${assetsOnly ? `, ${ASSETS_ONLY}` : ""}.`;
 
   return (
     <>

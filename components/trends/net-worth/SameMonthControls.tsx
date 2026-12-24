@@ -1,10 +1,10 @@
 "use client";
 
+import { useTrendsNetWorthView } from "@/hooks/useTrendsNetWorthView";
 import { MonthControl } from "@/components/trends/MonthControl";
 import { YearsBackControl } from "@/components/trends/YearsBackControl";
 import { SAME_MONTH_DEFAULT_YEARS_BACK, useSameMonthView } from "@/hooks/useSameMonthView";
 import { TRENDS_PARAMS } from "@/lib/trends";
-import type { NetWorthPoint } from "@/types/net-worth";
 
 /**
  * The same-month chart's controls (#216 C3, stories 12–13): the month to
@@ -12,7 +12,8 @@ import type { NetWorthPoint } from "@/types/net-worth";
  * whose options grow with history and stop at the years the chosen month
  * actually has. Hidden when there is no earlier year to choose from.
  */
-export function SameMonthControls({ series }: { series: NetWorthPoint[] }) {
+export function SameMonthControls() {
+  const { series } = useTrendsNetWorthView();
   const { defaultMonth, comparison } = useSameMonthView(series);
   const max = comparison?.availableYearsBack ?? 0;
   return (

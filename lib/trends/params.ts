@@ -1,4 +1,4 @@
-import type { GrowthPeriod } from "@/types/trends";
+import type { GrowthPeriod, LiabilitiesMode } from "@/types/trends";
 
 /**
  * URL search params for the Trends page's per-chart controls (#216 chunk 7).
@@ -16,6 +16,8 @@ export const TRENDS_PARAMS = {
   period: "period",
   /** Expenses per year (C6): compare January through this month, 1–12. */
   through: "through",
+  /** Net-worth charts (C1–C5): "include" to subtract liabilities; absent = exclude. */
+  liabilities: "liabilities",
 } as const;
 
 export const GROWTH_PERIODS: readonly GrowthPeriod[] = ["yearly", "monthly", "rolling12"];
@@ -54,4 +56,9 @@ export function parseYearsBackParam(
 /** The growth-sources period; anything else falls back to yearly. */
 export function parsePeriodParam(raw: string | null): GrowthPeriod {
   return GROWTH_PERIODS.find((p) => p === raw) ?? "yearly";
+}
+
+/** Liabilities on the net-worth charts; anything but "include" is the default, exclude. */
+export function parseLiabilitiesParam(raw: string | null): LiabilitiesMode {
+  return raw === "include" ? "include" : "exclude";
 }

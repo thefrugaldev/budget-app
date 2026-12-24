@@ -4,6 +4,8 @@
  * command (#216 chunk 5) diffs these same shapes against the archive export.
  */
 
+import type { NetWorthPoint } from "@/types/net-worth";
+
 /** One calendar year's expense total, full-year and through a chosen month (C6). */
 export type YearExpenseTotals = {
   year: number;
@@ -79,6 +81,34 @@ export type GrowthSource = {
   saved: number;
   /** `change − saved`: "market and other growth". */
   market: number;
+};
+
+/**
+ * Whether the Trends net-worth charts subtract liabilities (#216 chunk 10,
+ * story 31). "exclude" (the default) is assets only: one definition across the
+ * whole history, since liabilities were only recorded from the first check-in.
+ */
+export type LiabilitiesMode = "exclude" | "include";
+
+/** The two monthly net-worth series the Trends page can draw, over the same months. */
+export type TrendsNetWorthSeries = {
+  /** Assets only. */
+  exclude: NetWorthPoint[];
+  /** Assets minus liabilities: exactly the Net worth page's series. */
+  include: NetWorthPoint[];
+  /** The month liabilities were first recorded, or `null` when there are none. */
+  liabilitiesFromYm: string | null;
+};
+
+/**
+ * What the Trends net-worth charts draw after the liabilities switch (#216
+ * chunk 10): the selected series, and whether it is leaving recorded
+ * liabilities out, so each chart can say "assets only" next to its figures.
+ */
+export type TrendsNetWorthView = {
+  series: NetWorthPoint[];
+  /** True when liabilities exist and the switch excludes them. */
+  assetsOnly: boolean;
 };
 
 /** Which recorded history a Trends chart reads (#216 chunk 7). */
