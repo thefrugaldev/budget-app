@@ -29,6 +29,11 @@ describe("growth since figures", () => {
     expect(growthSincePercent(r)).toBe("−25%");
   });
 
+  it("drops the sign when the change rounds to zero", () => {
+    expect(growthSincePercent(row({ growthSince: 2, growthSincePct: 0.004 }))).toBe("0%");
+    expect(growthSincePercent(row({ growthSince: -2, growthSincePct: -0.004 }))).toBe("0%");
+  });
+
   it("shows a dash when the year's net worth was zero", () => {
     expect(growthSincePercent(row({ growthSincePct: null }))).toBe("—");
   });
