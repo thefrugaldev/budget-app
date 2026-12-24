@@ -100,6 +100,17 @@ export type TrendsNetWorthSeries = {
   liabilitiesFromYm: string | null;
 };
 
+/**
+ * What the Trends net-worth charts draw after the liabilities switch (#216
+ * chunk 10): the selected series, and whether it is leaving recorded
+ * liabilities out, so each chart can say "assets only" next to its figures.
+ */
+export type TrendsNetWorthView = {
+  series: NetWorthPoint[];
+  /** True when liabilities exist and the switch excludes them. */
+  assetsOnly: boolean;
+};
+
 /** Which recorded history a Trends chart reads (#216 chunk 7). */
 export type TrendsSource = "netWorth" | "flows" | "both";
 

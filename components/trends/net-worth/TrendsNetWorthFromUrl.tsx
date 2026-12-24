@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { TrendsNetWorthContext } from "@/hooks/trends-net-worth-context";
 import { useSearchParam } from "@/hooks/useSearchParam";
-import { TRENDS_PARAMS, parseLiabilitiesParam, seriesForMode } from "@/lib/trends";
+import { TRENDS_PARAMS, netWorthView, parseLiabilitiesParam } from "@/lib/trends";
 import type { TrendsNetWorthSeries } from "@/types/trends";
 
 /**
@@ -15,7 +15,7 @@ import type { TrendsNetWorthSeries } from "@/types/trends";
 export function TrendsNetWorthFromUrl({ series, children }: { series: TrendsNetWorthSeries; children: ReactNode }) {
   const [raw] = useSearchParam(TRENDS_PARAMS.liabilities);
   return (
-    <TrendsNetWorthContext.Provider value={seriesForMode(series, parseLiabilitiesParam(raw))}>
+    <TrendsNetWorthContext.Provider value={netWorthView(series, parseLiabilitiesParam(raw))}>
       {children}
     </TrendsNetWorthContext.Provider>
   );

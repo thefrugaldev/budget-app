@@ -1,6 +1,6 @@
 "use client";
 
-import { useTrendsNetWorthSeries } from "@/hooks/useTrendsNetWorthSeries";
+import { useTrendsNetWorthView } from "@/hooks/useTrendsNetWorthView";
 import { MonthControl } from "@/components/trends/MonthControl";
 import { YearsBackControl } from "@/components/trends/YearsBackControl";
 import { SAME_MONTH_DEFAULT_YEARS_BACK, useSameMonthView } from "@/hooks/useSameMonthView";
@@ -13,7 +13,7 @@ import { TRENDS_PARAMS } from "@/lib/trends";
  * actually has. Hidden when there is no earlier year to choose from.
  */
 export function SameMonthControls() {
-  const series = useTrendsNetWorthSeries();
+  const { series } = useTrendsNetWorthView();
   const { defaultMonth, comparison } = useSameMonthView(series);
   const max = comparison?.availableYearsBack ?? 0;
   return (

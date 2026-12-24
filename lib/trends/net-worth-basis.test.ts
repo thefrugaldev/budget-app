@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { liabilitiesNote, seriesForMode, trendsNetWorthSeries } from "./net-worth-basis";
+import { liabilitiesNote, netWorthView, trendsNetWorthSeries } from "./net-worth-basis";
 import type { Account, Snapshot } from "@/types/net-worth";
 
 const account = (over: Partial<Account> & Pick<Account, "id" | "class">): Account => ({ name: over.id, ...over });
@@ -46,9 +46,14 @@ describe("trendsNetWorthSeries", () => {
     expect(none.exclude).toEqual(none.include);
   });
 
-  it("picks the series for a mode", () => {
-    expect(seriesForMode(series, "exclude")).toBe(series.exclude);
-    expect(seriesForMode(series, "include")).toBe(series.include);
+  it("picks the series for a mode and flags assets only while excluding", () => {
+    expect(netWorthView(series, "exclude")).toEqual({ series: series.exclude, assetsOnly: true });
+    expect(netWorthView(series, "include")).toEqual({ series: series.include, assetsOnly: false });
+  });
+
+  it("never flags assets only when there are no liabilities to leave out", () => {
+    const none = trendsNetWorthSeries(accounts.slice(0, 2), snapshots.filter((s) => s.accountId !== "mortgage"));
+    expect(netWorthView(none, "exclude").assetsOnly).toBe(false);
   });
 });
 

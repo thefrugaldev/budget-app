@@ -1,7 +1,7 @@
 import { monthLabel } from "@/lib/budget";
 import { monthlyNetWorthSeries } from "@/lib/net-worth/series";
 import type { Account, Snapshot } from "@/types/net-worth";
-import type { LiabilitiesMode, TrendsNetWorthSeries } from "@/types/trends";
+import type { LiabilitiesMode, TrendsNetWorthSeries, TrendsNetWorthView } from "@/types/trends";
 
 /**
  * Which net worth the Trends net-worth charts draw (#216 chunk 10, story 31).
@@ -34,10 +34,17 @@ export function trendsNetWorthSeries(accounts: Account[], snapshots: Snapshot[])
   };
 }
 
-/** The series for a mode. */
-export function seriesForMode(series: TrendsNetWorthSeries, mode: LiabilitiesMode) {
-  return mode === "include" ? series.include : series.exclude;
+/**
+ * What the charts draw for a mode. `assetsOnly` is only true when there are
+ * liabilities to leave out, so a household without any never sees the label.
+ */
+export function netWorthView(series: TrendsNetWorthSeries, mode: LiabilitiesMode): TrendsNetWorthView {
+  if (mode === "include") return { series: series.include, assetsOnly: false };
+  return { series: series.exclude, assetsOnly: series.liabilitiesFromYm !== null };
 }
+
+/** The words a chart adds beside its figures while liabilities are left out. */
+export const ASSETS_ONLY = "assets only";
 
 /** One line under the switch saying what the charts show and why (story 31). */
 export function liabilitiesNote(mode: LiabilitiesMode, liabilitiesFromYm: string): string {

@@ -17,7 +17,7 @@ export { monthlyFlows } from "./monthly-flows";
 export { expensesByYear, monthlyExpensesByYear, runningExpensesByYear } from "./spending";
 export { savingsRateByYear, trailingFlows } from "./saving";
 export { monthlyNetWorthChange, sameMonthComparison } from "./net-worth";
-export { liabilitiesNote, seriesForMode, trendsNetWorthSeries } from "./net-worth-basis";
+export { ASSETS_ONLY, liabilitiesNote, netWorthView, trendsNetWorthSeries } from "./net-worth-basis";
 export {
   growthSinceAmount,
   growthSincePercent,

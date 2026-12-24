@@ -2,12 +2,12 @@
 
 import { createContext } from "react";
 
-import type { NetWorthPoint } from "@/types/net-worth";
+import type { TrendsNetWorthView } from "@/types/trends";
 
 /**
- * The net-worth series the Trends charts draw, after the liabilities switch
- * (#216 chunk 10). Lives beside `useTrendsNetWorthSeries`, like `RoleContext`
- * beside `useCanEdit`, so the hook doesn't depend on the provider component.
+ * What the Trends net-worth charts draw after the liabilities switch (#216
+ * chunk 10). Lives beside `useTrendsNetWorthView`, like `RoleContext` beside
+ * `useCanEdit`, so the hook doesn't depend on the provider component.
  * Defaults to an empty series: a chart outside the provider draws nothing.
  */
-export const TrendsNetWorthContext = createContext<NetWorthPoint[]>([]);
+export const TrendsNetWorthContext = createContext<TrendsNetWorthView>({ series: [], assetsOnly: false });

@@ -3,6 +3,7 @@
 import { Suspense, type ReactNode } from "react";
 
 import { TrendsNetWorthContext } from "@/hooks/trends-net-worth-context";
+import { netWorthView } from "@/lib/trends";
 import type { TrendsNetWorthSeries } from "@/types/trends";
 
 import { TrendsNetWorthFromUrl } from "./TrendsNetWorthFromUrl";
@@ -16,7 +17,7 @@ import { TrendsNetWorthFromUrl } from "./TrendsNetWorthFromUrl";
 export function TrendsNetWorthProvider({ series, children }: { series: TrendsNetWorthSeries; children: ReactNode }) {
   return (
     <Suspense
-      fallback={<TrendsNetWorthContext.Provider value={series.exclude}>{children}</TrendsNetWorthContext.Provider>}
+      fallback={<TrendsNetWorthContext.Provider value={netWorthView(series, "exclude")}>{children}</TrendsNetWorthContext.Provider>}
     >
       <TrendsNetWorthFromUrl series={series}>{children}</TrendsNetWorthFromUrl>
     </Suspense>
