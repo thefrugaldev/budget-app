@@ -54,6 +54,7 @@ audit trail for ADR 0005 decision 1 (no silent deltas).
 | Module | Responsibility |
 | --- | --- |
 | `extract.ts` | CLI entry: arg parsing, config/workbook IO, lock-file warning, deterministic output writing, hard reconciliation gate. |
+| `net-worth-export.ts` | The optional net-worth export (`MF Net Worth Export.xlsx`, #216): ExcelJS reader (columns by header), month parsing, and the pure month-keyed totals manifest builder. |
 | `workbook.ts` | ExcelJS reader → structured, cell-addressed `RawWorkbook` (year grid, Estimate, DebtsEquity). All spreadsheet contact is confined here. |
 | `config.ts` | Parse + validate `mapping.json` / `overrides.json` / `income.json`, failing loudly on malformed config. Also parses the optional `liabilities` (canonical-name rules) and `skipRows` (deliberately-not-imported labels). |
 | `icon-validate.ts` | Every mapping/income icon must resolve in the app's lucide catalog (story 7). |
@@ -66,7 +67,10 @@ audit trail for ADR 0005 decision 1 (no silent deltas).
 W-2 income baselines) live in `categories.json` and are upsert-only. Workbook-cell
 documents (transactions, estimate targets, liability snapshots) live in per-year
 `YYYY.json` and carry a `<file>!…` importRef, so the per-file orphan deletion is
-scoped to them.
+scoped to them. The optional net-worth export's month totals live in
+`net-worth.json` and are orphan-scoped to the export file the same way. Their ids
+key on month rather than cell, so the newest-first export can grow without
+re-inserting. See RUNBOOK.md "Net-worth export import".
 
 **skipRows / liabilities (mapping.json).** `skipRows` is a list of grid row
 labels (normalized like aliases) that are deliberately not imported even when

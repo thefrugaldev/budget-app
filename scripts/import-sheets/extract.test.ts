@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import ExcelJS from "exceljs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runExtract } from "./extract";
@@ -114,6 +115,39 @@ describe("runExtract", () => {
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
     await runExtract([dir]);
     expect(stderr.mock.calls.join("")).toMatch(/lock file/);
+  });
+
+  describe("net-worth export (#216)", () => {
+    async function writeExport(dir: string, rows: unknown[][]): Promise<void> {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("Sheet1");
+      ws.addRow(["Month", "Net Worth"]);
+      for (const r of rows) ws.addRow(r);
+      writeFileSync(join(dir, "MF Net Worth Export.xlsx"), Buffer.from(await wb.xlsx.writeBuffer()));
+    }
+
+    it("writes manifest/net-worth.json in month order when the export is present", async () => {
+      const dir = await makeArchive();
+      await writeExport(dir, [["Jun '26", 200], ["May '26", 100]]);
+      expect(await runExtract([dir])).toBe(0);
+      const manifest = JSON.parse(readFileSync(join(dir, "import/manifest/net-worth.json"), "utf8"));
+      expect(manifest.file).toBe("MF Net Worth Export.xlsx");
+      expect(manifest.totals.map((t: { ym: string }) => t.ym)).toEqual(["2026-05", "2026-06"]);
+    });
+
+    it("skips it when absent", async () => {
+      const dir = await makeArchive();
+      expect(await runExtract([dir])).toBe(0);
+      expect(existsSync(join(dir, "import/manifest/net-worth.json"))).toBe(false);
+    });
+
+    it("fails on a malformed export before writing any manifest", async () => {
+      const dir = await makeArchive();
+      await writeExport(dir, [["Jun '26", 200], ["June 2026", 100]]);
+      await expect(runExtract([dir])).rejects.toThrow(/already appears/);
+      expect(existsSync(join(dir, "import/manifest/2023.json"))).toBe(false);
+      expect(existsSync(join(dir, "import/manifest/net-worth.json"))).toBe(false);
+    });
   });
 
   it("returns usage code 2 with no archive dir", async () => {

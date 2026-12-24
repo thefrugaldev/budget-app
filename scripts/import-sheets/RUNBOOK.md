@@ -151,6 +151,57 @@ The one-way switch from spreadsheet to app as system of record:
 - [ ] Retire the spreadsheet: from here the app is authoritative; new data is
       entered in the app, not the workbook.
 
+## Net-worth export import (#216 chunk 3)
+
+The household's monthly net-worth export (`MF Net Worth Export.xlsx`, at the
+archive root beside the year workbooks) becomes the `netWorthTotals` collection.
+The app uses these totals for net-worth history **before the first check-in**
+only; check-ins always win (ADR 0003 addendum). This is a **post-cutover bulk
+write to the live database**, so the backup step is not optional.
+
+**Preconditions:** the app version with `netWorthTotals` (#216 chunks 2 and 3)
+is deployed to prod and has booted once, so the collection's unique
+`(householdId, ym)` index exists before any write.
+
+1. **Refresh the export (optional).** To extend history up to the first
+   check-in, re-export the latest sheet over `MF Net Worth Export.xlsx`. Only
+   the `Month` and `Net Worth` columns are read; extra columns are ignored.
+   Months on or after the first check-in are stored but never shown.
+2. **Back up prod first.** Take a fresh dump and commit it to the archive repo,
+   either through the workflow (`gh workflow run backup.yml` in the archive repo,
+   then confirm the new `backups/` commit landed) or manually with the
+   `mongodump` command under [Mechanics](#mechanics). Don't continue until the
+   archive is pushed.
+3. **Extract** and check the summary line. It should read
+   `net-worth export: N months (YYYY-MM – YYYY-MM)`, and the year-workbook gate
+   must still pass:
+   ```
+   pnpm import:extract <archive-dir>
+   ```
+   Commit the new `import/manifest/net-worth.json` to the archive repo.
+4. **Dry run** against prod. Expect `netWorthTotals [MF Net Worth Export.xlsx]:
+   +N ~0 -0` on the first run, and **no change to any other collection** (the
+   workbooks re-apply as pure updates):
+   ```
+   MONGODB_URI=… pnpm import:apply <archive-dir> --dry-run
+   ```
+5. **Apply**, then **parity** to confirm the year-workbook import is unchanged:
+   ```
+   MONGODB_URI=… pnpm import:apply <archive-dir>
+   MONGODB_URI=… pnpm import:parity <archive-dir>
+   ```
+6. **Verify in the app.** The `/net-worth` trajectory now reaches back through
+   the export's first month. From the first check-in month onward it matches
+   what it showed before the apply. The FIRE page is unchanged, because totals
+   never feed the nest egg.
+
+**Re-running:** a refreshed export re-applies idempotently. Ids key on month,
+so the newest-first row shift updates in place, a revised month updates, and a
+month removed from the export is pruned. **Rollback:** restore the step-2
+backup (see [Recovery](#recovery)), or delete just this collection's imported
+docs (`importRef` prefixed `MF Net Worth Export.xlsx!`). Nothing else references
+them.
+
 ## Post-cutover backup policy
 
 Before cutover, imported data is fully reproducible from the archive, so backups

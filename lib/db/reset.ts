@@ -6,6 +6,7 @@ import type {
   CategoryDocument,
   CategoryTargetDocument,
   MetaDocument,
+  NetWorthTotalDocument,
   SnapshotDocument,
   TransactionDocument,
 } from "./documents";
@@ -16,7 +17,7 @@ import { autoSeedDisabledId } from "./seed";
 /**
  * Danger-zone reset (#81 story 9): permanently clears user-data collections
  * (transactions, categories, their target history, and the Net Worth
- * accounts + snapshots) and records the auto-seed-disabled marker so
+ * accounts + snapshots + imported net-worth totals) and records the auto-seed-disabled marker so
  * {@link ensureSeeded} never refills the deliberately-emptied database on a
  * later cold start. Local data only — there is no remote/account state to touch
  * yet. `fireAssumptions` is deliberately not cleared here (see the PR discussion
@@ -48,7 +49,7 @@ export async function resetAllData(
   // the same (cached) household internally for their own filters and stamps.
   const householdId = await requireHouseholdId();
 
-  const [meta, transactions, categories, targets, accounts, snapshots] =
+  const [meta, transactions, categories, targets, accounts, snapshots, netWorthTotals] =
     await Promise.all([
       scopedCollection<MetaDocument>(COLLECTIONS.meta),
       scopedCollection<TransactionDocument>(COLLECTIONS.transactions),
@@ -56,6 +57,7 @@ export async function resetAllData(
       scopedCollection<CategoryTargetDocument>(COLLECTIONS.categoryTargets),
       scopedCollection<AccountDocument>(COLLECTIONS.accounts),
       scopedCollection<SnapshotDocument>(COLLECTIONS.snapshots),
+      scopedCollection<NetWorthTotalDocument>(COLLECTIONS.netWorthTotals),
     ]);
 
   // Per-household marker id, so two households (or a re-bootstrap after a
@@ -76,5 +78,8 @@ export async function resetAllData(
     targets.deleteMany(resetDeletionFilter<CategoryTargetDocument>(includeImported)),
     accounts.deleteMany(resetDeletionFilter<AccountDocument>(includeImported)),
     snapshots.deleteMany(resetDeletionFilter<SnapshotDocument>(includeImported)),
+    // Always imported (#216), so the default reset spares every one; only the
+    // explicit "also delete imported history" opt-in clears them.
+    netWorthTotals.deleteMany(resetDeletionFilter<NetWorthTotalDocument>(includeImported)),
   ]);
 }

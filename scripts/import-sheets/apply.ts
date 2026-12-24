@@ -13,8 +13,10 @@ import { connectMongo, runCli } from "./cli";
 import type {
   CategoriesManifest,
   ManifestLiabilitySnapshot,
+  NetWorthTotalsManifest,
   WorkbookManifest,
 } from "./manifest-types";
+import { NET_WORTH_MANIFEST } from "./net-worth-export";
 
 /**
  * The `apply` CLI (chunk 3): sync the extract manifests into MongoDB (ADR 0005
@@ -30,6 +32,12 @@ import type {
  * balance becomes a dated `Snapshot`. Accounts upsert with $set/$setOnInsert
  * (NOT replaceOne) so a post-cutover check-in's live `balance` — and a
  * derived `closedAt` — survive a later re-apply.
+ *
+ * Net-worth totals (#216 chunk 3): the optional net-worth export manifest syncs
+ * into `netWorthTotals`, orphan-scoped to the export file like a workbook — so
+ * a re-apply after a fresh export updates in place, adds new months, and prunes
+ * months that vanished. Ids key on month, so a newest-first export that shifted
+ * every row still updates rather than re-inserting.
  */
 
 export type CollectionSync = {
@@ -66,10 +74,12 @@ export async function applyManifests(input: {
   householdId: string;
   categories: CategoriesManifest;
   workbooks: WorkbookManifest[];
+  /** The net-worth export's totals, when an export was extracted. */
+  netWorth?: NetWorthTotalsManifest;
   dryRun: boolean;
   now: Date;
 }): Promise<ApplyReport> {
-  const { db, householdId, categories, workbooks, dryRun, now } = input;
+  const { db, householdId, categories, workbooks, netWorth, dryRun, now } = input;
 
   const syncs: CollectionSync[] = [];
 
@@ -115,6 +125,16 @@ export async function applyManifests(input: {
       await syncCollection({
         db, collection: COLLECTIONS.snapshots, docs: snapshotDocs(wb.liabilitySnapshots),
         householdId, now, scope: wb.file, dryRun,
+      }),
+    );
+  }
+
+  // Imported month-level net-worth totals, orphan-scoped to the export file.
+  if (netWorth) {
+    syncs.push(
+      await syncCollection({
+        db, collection: COLLECTIONS.netWorthTotals, docs: netWorth.totals,
+        householdId, now, scope: netWorth.file, dryRun,
       }),
     );
   }
@@ -382,13 +402,15 @@ export async function runApply(argv: string[]): Promise<number> {
     return 2;
   }
 
-  const { categories, workbooks } = readManifests(join(archiveDir, "import", "manifest"));
+  const { categories, workbooks, netWorth } = readManifests(
+    join(archiveDir, "import", "manifest"),
+  );
 
   const { client, db } = await connectMongo(args.db);
   try {
     const householdId = await resolveHouseholdId(db);
     const report = await applyManifests({
-      db, householdId, categories, workbooks,
+      db, householdId, categories, workbooks, netWorth,
       dryRun: args.dryRun, now: new Date(),
     });
     process.stdout.write(formatReport(report, db.databaseName));
@@ -398,10 +420,14 @@ export async function runApply(argv: string[]): Promise<number> {
   }
 }
 
-/** Read `categories.json` + every `YYYY.json` from a manifest directory. */
+/**
+ * Read `categories.json` + every `YYYY.json` from a manifest directory, plus
+ * the optional `net-worth.json` (absent when no net-worth export was extracted).
+ */
 export function readManifests(manifestDir: string): {
   categories: CategoriesManifest;
   workbooks: WorkbookManifest[];
+  netWorth?: NetWorthTotalsManifest;
 } {
   const categoriesPath = join(manifestDir, "categories.json");
   if (!existsSync(categoriesPath)) {
@@ -412,7 +438,11 @@ export function readManifests(manifestDir: string): {
     .filter((f) => /^\d{4}\.json$/.test(f))
     .sort()
     .map((f) => readJson<WorkbookManifest>(join(manifestDir, f)));
-  return { categories, workbooks };
+  const netWorthPath = join(manifestDir, NET_WORTH_MANIFEST);
+  const netWorth = existsSync(netWorthPath)
+    ? readJson<NetWorthTotalsManifest>(netWorthPath)
+    : undefined;
+  return { categories, workbooks, ...(netWorth ? { netWorth } : {}) };
 }
 
 function readJson<T>(path: string): T {

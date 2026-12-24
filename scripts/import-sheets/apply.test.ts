@@ -13,8 +13,9 @@ import {
   fixtureMapping,
   fixtureOverrides,
 } from "./fixtures/build-fixture-workbook";
+import { buildNetWorthTotals, type RawNetWorthExport } from "./net-worth-export";
 import { readWorkbookBuffer } from "./workbook";
-import type { ExtractResult } from "./manifest-types";
+import type { ExtractResult, NetWorthTotalsManifest } from "./manifest-types";
 
 const HH = "hh1";
 const NOW = new Date("2026-07-09T00:00:00Z");
@@ -316,6 +317,89 @@ describe("applyManifests — liability accounts & snapshots", () => {
   });
 });
 
+describe("applyManifests — net-worth totals (#216)", () => {
+  const FILE = "MF Net Worth Export.xlsx";
+  /** Newest-first rows, exactly like the real export. */
+  const exportOf = (months: [string, number][]): NetWorthTotalsManifest =>
+    buildNetWorthTotals({
+      file: FILE,
+      sheet: "Sheet1",
+      rows: months.map(([month, dollars], i) => ({
+        row: i + 2,
+        cell: `B${i + 2}`,
+        month,
+        cents: Math.round(dollars * 100),
+      })),
+    } satisfies RawNetWorthExport);
+
+  const applyNw = (netWorth: NetWorthTotalsManifest, opts: { dryRun?: boolean; now?: Date } = {}) =>
+    applyManifests({
+      db: mongo.db,
+      householdId: HH,
+      categories: result.categories,
+      workbooks: [],
+      netWorth,
+      dryRun: opts.dryRun ?? false,
+      now: opts.now ?? NOW,
+    });
+  const nwSync = (report: Awaited<ReturnType<typeof applyNw>>) =>
+    report.syncs.find((s) => s.collection === "netWorthTotals")!;
+
+  beforeEach(async () => {
+    // The production unique key (lib/db/indexes.ts) — proves a re-export can't trip it.
+    await coll("netWorthTotals").createIndex({ householdId: 1, ym: 1 }, { unique: true });
+  });
+
+  it("inserts one household-stamped, imported doc per month", async () => {
+    const report = await applyNw(exportOf([["Jun '26", 200], ["May '26", 100]]));
+    expect(nwSync(report)).toMatchObject({ scope: FILE, inserted: 2, updated: 0, deletedOrphans: 0 });
+    const docs = await coll("netWorthTotals").find({}).sort({ ym: 1 }).toArray();
+    expect(docs.map((d) => [d.ym, d.net, d.householdId])).toEqual([
+      ["2026-05", 100, HH],
+      ["2026-06", 200, HH],
+    ]);
+    expect(docs.every((d) => typeof d.importRef === "string" && d.importRef.startsWith(`${FILE}!`))).toBe(true);
+  });
+
+  it("re-applies a newer newest-first export as updates + inserts, pruning vanished months", async () => {
+    await applyNw(exportOf([["Jun '26", 200], ["May '26", 100], ["Apr '26", 50]]));
+    const firstCreated = (await coll("netWorthTotals").findOne({ ym: "2026-05" }))!.createdAt;
+
+    // A month added at the top shifts every row; April dropped; May revised.
+    const later = new Date("2026-08-01T00:00:00Z");
+    const report = await applyNw(exportOf([["Jul '26", 300], ["Jun '26", 200], ["May '26", 110]]), {
+      now: later,
+    });
+    expect(nwSync(report)).toMatchObject({ inserted: 1, updated: 2, deletedOrphans: 1 });
+
+    const docs = await coll("netWorthTotals").find({}).sort({ ym: 1 }).toArray();
+    expect(docs.map((d) => [d.ym, d.net])).toEqual([
+      ["2026-05", 110],
+      ["2026-06", 200],
+      ["2026-07", 300],
+    ]);
+    const may = docs.find((d) => d.ym === "2026-05")!;
+    expect(may.createdAt).toEqual(firstCreated); // preserved across re-apply
+    expect(may.importRef).toBe(`${FILE}!Sheet1!B4#1`); // follows the shifted row
+  });
+
+  it("dry run reports the plan without writing", async () => {
+    const report = await applyNw(exportOf([["Jun '26", 200]]), { dryRun: true });
+    expect(nwSync(report)).toMatchObject({ inserted: 1 });
+    expect(await coll("netWorthTotals").countDocuments()).toBe(0);
+  });
+
+  it("leaves other collections' imported docs alone and skips the sync with no export", async () => {
+    await apply();
+    const before = await coll("transactions").countDocuments();
+    await applyNw(exportOf([["Jun '26", 200]]));
+    expect(await coll("transactions").countDocuments()).toBe(before);
+    const report = await apply();
+    expect(report.syncs.some((s) => s.collection === "netWorthTotals")).toBe(false);
+    expect(await coll("netWorthTotals").countDocuments()).toBe(1);
+  });
+});
+
 describe("resolveHouseholdId", () => {
   it("returns the single household id", async () => {
     expect(await resolveHouseholdId(mongo.db)).toBe(HH);
@@ -356,5 +440,14 @@ describe("readManifests", () => {
   it("throws a helpful error when the manifest is missing", () => {
     const empty = mkdtempSync(join(tmpdir(), "empty-"));
     expect(() => readManifests(empty)).toThrow(/run extract first/);
+  });
+
+  it("reads the optional net-worth manifest only when present", () => {
+    const dir = mkdtempSync(join(tmpdir(), "manifest-"));
+    writeFileSync(join(dir, "categories.json"), JSON.stringify(result.categories));
+    expect(readManifests(dir).netWorth).toBeUndefined();
+    const netWorth = { file: "MF Net Worth Export.xlsx", totals: [] };
+    writeFileSync(join(dir, "net-worth.json"), JSON.stringify(netWorth));
+    expect(readManifests(dir).netWorth).toEqual(netWorth);
   });
 });

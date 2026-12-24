@@ -13,8 +13,14 @@ import { buildExtract } from "./build-manifest";
 import { runCli } from "./cli";
 import { parseIncome, parseMapping, parseOverrides } from "./config";
 import { assertIconsResolve } from "./icon-validate";
+import {
+  buildNetWorthTotals,
+  NET_WORTH_EXPORT_FILE,
+  NET_WORTH_MANIFEST,
+  readNetWorthExport,
+} from "./net-worth-export";
 import { readWorkbook } from "./workbook";
-import type { ExtractResult } from "./manifest-types";
+import type { ExtractResult, NetWorthTotalsManifest } from "./manifest-types";
 
 /**
  * The `extract` CLI (chunk 2): parse the workbook archive + curated configs
@@ -30,6 +36,11 @@ import type { ExtractResult } from "./manifest-types";
  *
  * The reconciliation gate is hard: any unreconciled cell prints a summary and
  * exits non-zero, so a divergent extract never silently produces a manifest.
+ *
+ * The net-worth export (`MF Net Worth Export.xlsx`, #216 chunk 3) is optional:
+ * when present at the archive root it becomes `manifest/net-worth.json`. It is
+ * parsed **before** any manifest is written, so a malformed export fails the
+ * run without leaving a partial manifest set behind.
  */
 export async function runExtract(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
@@ -62,6 +73,11 @@ export async function runExtract(argv: string[]): Promise<number> {
   );
 
   const result = buildExtract({ workbooks, mapping, overrides, income });
+
+  const exportPath = join(archiveDir, NET_WORTH_EXPORT_FILE);
+  const netWorth = existsSync(exportPath)
+    ? buildNetWorthTotals(await readNetWorthExport(exportPath))
+    : undefined;
 
   // Reports are the diagnostic and are always written. Manifests are written
   // ONLY when the reconciliation gate passes — a failed run must never leave a
@@ -96,11 +112,25 @@ export async function runExtract(argv: string[]): Promise<number> {
     return 1;
   }
 
-  writeManifests(outDir, result);
+  writeManifests(outDir, result, netWorth);
+  if (netWorth) {
+    const { totals } = netWorth;
+    process.stdout.write(
+      totals.length > 0
+        ? `net-worth export: ${totals.length} months (${totals[0].ym} – ${totals[totals.length - 1].ym})\n`
+        : "net-worth export: no months\n",
+    );
+  } else {
+    process.stdout.write(`net-worth export: ${NET_WORTH_EXPORT_FILE} not found — skipped\n`);
+  }
   return 0;
 }
 
-function writeManifests(outDir: string, result: ExtractResult): void {
+function writeManifests(
+  outDir: string,
+  result: ExtractResult,
+  netWorth: NetWorthTotalsManifest | undefined,
+): void {
   const manifestDir = join(outDir, "manifest");
   mkdirSync(manifestDir, { recursive: true });
   writeJson(join(manifestDir, "categories.json"), result.categories);
@@ -108,6 +138,7 @@ function writeManifests(outDir: string, result: ExtractResult): void {
     const year = wb.file.replace(/\.xlsx$/, "");
     writeJson(join(manifestDir, `${year}.json`), wb);
   }
+  if (netWorth) writeJson(join(manifestDir, NET_WORTH_MANIFEST), netWorth);
 }
 
 function writeReports(outDir: string, result: ExtractResult): void {

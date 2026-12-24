@@ -71,6 +71,26 @@ export type ManifestLiabilitySnapshot = {
   balance: number;
 };
 
+/**
+ * One month of the household's net-worth export (#216 chunk 3). Applied as a
+ * `netWorthTotals` document. `_id` hashes `<file>!month!<ym>` (stable as the
+ * export grows newest-first); `importRef` points at the source cell.
+ */
+export type ManifestNetWorthTotal = {
+  _id: string;
+  importRef: string;
+  /** "YYYY-MM". */
+  ym: string;
+  /** Signed net worth in dollars. */
+  net: number;
+};
+
+/** The net-worth export's manifest (`manifest/net-worth.json`), totals in month order. */
+export type NetWorthTotalsManifest = {
+  file: string;
+  totals: ManifestNetWorthTotal[];
+};
+
 export type CategoriesManifest = {
   categories: ManifestCategory[];
   incomeBaselines: ManifestCategoryTarget[];
