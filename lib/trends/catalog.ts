@@ -1,6 +1,14 @@
 import type { TrendsSectionSpec } from "@/types/trends";
 
 /**
+ * What "saved" covers on Trends: savings-category transactions, which are money
+ * moved from take-home pay. Payroll contributions never pass through the budget,
+ * so they're missing (the archive Sheet's Savings column included them; #216).
+ */
+export const SAVINGS_SCOPE_NOTE =
+  "Savings count only money moved to savings from take-home pay. Contributions taken out of a paycheck, such as 401(k), HSA and employer matches, aren't included.";
+
+/**
  * The Trends page layout (#216 chunk 7, story 3): three sections, each chart
  * with a plain title, the one-line question it answers, and how much history
  * it needs before it reads properly (story 6). Ids match the per-chart tracker
@@ -34,6 +42,7 @@ export const TRENDS_SECTIONS: readonly TrendsSectionSpec[] = [
         title: "Where growth came from",
         description: "How much of each change came from what you saved, and how much from the market and everything else.",
         requirement: { source: "both", unit: "months", ready: 2 },
+        footnote: `${SAVINGS_SCOPE_NOTE} They still raise net worth, so here they count as market and other growth.`,
       },
     ],
   },
@@ -70,12 +79,14 @@ export const TRENDS_SECTIONS: readonly TrendsSectionSpec[] = [
         title: "Last 12 months",
         description: "Expenses against savings over the past year.",
         requirement: { source: "flows", unit: "months", ready: 12 },
+        footnote: SAVINGS_SCOPE_NOTE,
       },
       {
         id: "C10",
         title: "Savings rate by year",
         description: "The share of gross income saved each year.",
         requirement: { source: "flows", unit: "years", ready: 2 },
+        footnote: SAVINGS_SCOPE_NOTE,
       },
     ],
   },

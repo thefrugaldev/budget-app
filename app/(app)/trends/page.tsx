@@ -80,6 +80,7 @@ export default async function TrendsPage() {
               description={chart.description}
               availability={chartAvailability(coverage, chart.requirement)}
               controls={controlsFor(chart.id, coverage, series)}
+              footnote={chart.footnote}
             >
               {chartFor(chart.id, series, flows)}
             </TrendsChartCard>

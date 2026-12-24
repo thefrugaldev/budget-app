@@ -8,19 +8,22 @@ import type { ChartAvailability } from "@/types/trends";
  * is short, a note says so (story 6). An empty chart shows only the note and
  * no controls, since there is nothing to control; a limited chart still draws
  * what there is, under the note. Read-only: nothing here edits data, so it
- * looks the same for viewers (story 5).
+ * looks the same for viewers (story 5). An optional `footnote` states a caveat
+ * under the chart, such as what "saved" leaves out.
  */
 export function TrendsChartCard({
   title,
   description,
   availability,
   controls,
+  footnote,
   children,
 }: {
   title: string;
   description: string;
   availability: ChartAvailability;
   controls?: ReactNode;
+  footnote?: string;
   children: ReactNode;
 }) {
   const empty = availability.state === "empty";
@@ -39,6 +42,7 @@ export function TrendsChartCard({
         </p>
       )}
       {!empty && <div className="mt-4">{children}</div>}
+      {!empty && footnote && <p className="mt-3 text-xs text-muted-foreground">{footnote}</p>}
     </article>
   );
 }
