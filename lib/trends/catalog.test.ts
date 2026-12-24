@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { TRENDS_SECTIONS } from "./catalog";
+import { SAVINGS_SCOPE_NOTE, TRENDS_SECTIONS } from "./catalog";
 
 describe("TRENDS_SECTIONS", () => {
   it("groups the page into Net worth, Spending and Saving, in that order", () => {
@@ -19,5 +19,20 @@ describe("TRENDS_SECTIONS", () => {
       expect(chart.description).not.toContain("\n");
       expect(chart.requirement.ready).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("savings scope footnote", () => {
+  const charts = TRENDS_SECTIONS.flatMap((s) => s.charts);
+
+  it("is on every chart that uses savings, and only those", () => {
+    const noted = charts.filter((c) => c.footnote?.startsWith(SAVINGS_SCOPE_NOTE)).map((c) => c.id);
+    expect(noted).toEqual(["C4-C5", "C9", "C10"]);
+    expect(charts.filter((c) => c.footnote).map((c) => c.id)).toEqual(noted);
+  });
+
+  it("names the paycheck contributions it leaves out", () => {
+    expect(SAVINGS_SCOPE_NOTE).toMatch(/take-home pay/);
+    expect(SAVINGS_SCOPE_NOTE).toMatch(/401\(k\), HSA/);
   });
 });

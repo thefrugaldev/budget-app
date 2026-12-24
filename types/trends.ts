@@ -132,6 +132,8 @@ export type TrendsChartSpec = {
   /** One line on what the chart answers. */
   description: string;
   requirement: ChartRequirement;
+  /** A caveat shown under the chart, e.g. what "saved" leaves out. */
+  footnote?: string;
 };
 
 /** A Trends page section and the charts in it, in order. */
