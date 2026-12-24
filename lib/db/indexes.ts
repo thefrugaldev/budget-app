@@ -121,6 +121,19 @@ function buildIndexes(db: Db): Promise<void> {
     // by-(accountId, date) filter (#109 chunk 8). Migrated in place — see
     // ensureUniqueSnapshotIndex.
     ensureUniqueSnapshotIndex(db),
+    // Imported net-worth totals (#216). At most one per (household, month) — the
+    // importer upserts by month, and the read is the household's full history in
+    // month order, which this key serves. A fresh collection, so a plain unique
+    // create. Plus the importRef partial index the reset/orphan sweep filter on.
+    db
+      .collection(COLLECTIONS.netWorthTotals)
+      .createIndex({ householdId: 1, ym: 1 }, { unique: true }),
+    db
+      .collection(COLLECTIONS.netWorthTotals)
+      .createIndex(
+        { importRef: 1 },
+        { partialFilterExpression: { importRef: { $exists: true } } },
+      ),
     // FIRE assumptions (#110 chunk 3). Exactly one document per household — the
     // singleton the get/upsert path targets with an empty (household-scoped)
     // filter — so `householdId` is the unique key, backstopping a concurrent
