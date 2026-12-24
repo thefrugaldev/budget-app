@@ -8,9 +8,6 @@ export const COLLECTIONS = {
   // Net Worth (#109 chunk 2). Accounts + their valuation snapshots.
   accounts: "accounts",
   snapshots: "snapshots",
-  // Imported month-level net-worth totals (#216) — pre-check-in history from the
-  // archive's net-worth export; outranked by snapshots from the first check-in on.
-  netWorthTotals: "netWorthTotals",
   // App-global market-quote cache (#109 chunk 3) — not household data.
   quotes: "quotes",
   // FIRE assumptions (#110 chunk 3) — one document per household.

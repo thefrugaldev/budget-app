@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Account, NetWorthTotal, Snapshot } from "@/types/net-worth";
+import type { Account, Snapshot } from "@/types/net-worth";
 
 import { latestSnapshotDates, monthlyNetWorthSeries, nestEggHistorySeries } from "./series";
 
@@ -113,79 +113,6 @@ describe("monthlyNetWorthSeries", () => {
       { ym: "2026-02", net: 18_000 }, // car's 8_000 carried forward despite closedAt
       { ym: "2026-03", net: 18_500 },
     ]);
-  });
-});
-
-describe("monthlyNetWorthSeries with imported net-worth totals (#216)", () => {
-  const accounts = [
-    account({ id: "brokerage", class: "asset" }),
-    account({ id: "mortgage", class: "liability" }),
-  ];
-  // The archive's DebtsEquity history: liability-only, imported.
-  const importedMortgage: Snapshot[] = [
-    { accountId: "mortgage", date: "2026-01-31", value: 300_000, imported: true },
-    { accountId: "mortgage", date: "2026-02-28", value: 299_000, imported: true },
-    { accountId: "mortgage", date: "2026-03-31", value: 298_000, imported: true },
-  ];
-  // First check-in in April records every open account.
-  const checkIn: Snapshot[] = [
-    { accountId: "brokerage", date: "2026-04-15", value: 500_000 },
-    { accountId: "mortgage", date: "2026-04-15", value: 297_000 },
-  ];
-  const totals: NetWorthTotal[] = [
-    { ym: "2025-12", net: 150_000 },
-    { ym: "2026-01", net: 160_000 },
-    { ym: "2026-02", net: 170_000 },
-    { ym: "2026-03", net: 180_000 },
-    { ym: "2026-04", net: 999_999 }, // overlaps the first check-in — snapshots win
-  ];
-
-  it("uses imported totals before the first check-in, outranking imported liability snapshots", () => {
-    expect(monthlyNetWorthSeries(accounts, [...importedMortgage, ...checkIn], totals)).toEqual([
-      { ym: "2025-12", net: 150_000 }, // before any snapshot — series extends back
-      { ym: "2026-01", net: 160_000 },
-      { ym: "2026-02", net: 170_000 },
-      { ym: "2026-03", net: 180_000 },
-      { ym: "2026-04", net: 203_000 }, // check-in month: 500k − 297k
-    ]);
-  });
-
-  it("ignores totals from the first check-in month onward", () => {
-    const series = monthlyNetWorthSeries(accounts, checkIn, [{ ym: "2026-05", net: 1 }]);
-    expect(series).toEqual([{ ym: "2026-04", net: 203_000 }]);
-  });
-
-  it("carries the previous total across a gap before the first check-in", () => {
-    const sparse = [totals[0], totals[3]]; // Dec and Mar only
-    const series = monthlyNetWorthSeries(accounts, [...importedMortgage, ...checkIn], sparse);
-    expect(series.map((p) => p.net)).toEqual([150_000, 150_000, 150_000, 180_000, 203_000]);
-  });
-
-  it("falls back to the snapshot sum for pre-check-in months before any total", () => {
-    const series = monthlyNetWorthSeries(accounts, [...importedMortgage, ...checkIn], [
-      { ym: "2026-02", net: 170_000 },
-    ]);
-    expect(series.map((p) => p.net)).toEqual([-300_000, 170_000, 170_000, 203_000]);
-  });
-
-  it("applies totals everywhere when nothing has been checked in yet", () => {
-    expect(monthlyNetWorthSeries(accounts, importedMortgage, totals.slice(0, 2))).toEqual([
-      { ym: "2025-12", net: 150_000 },
-      { ym: "2026-01", net: 160_000 },
-      { ym: "2026-02", net: 160_000 }, // carried total, not the liability-only sum
-      { ym: "2026-03", net: 160_000 },
-    ]);
-    expect(monthlyNetWorthSeries([], [], totals.slice(0, 2))).toEqual([
-      { ym: "2025-12", net: 150_000 },
-      { ym: "2026-01", net: 160_000 },
-    ]);
-  });
-
-  it("is unchanged when no totals are passed", () => {
-    const snapshots = [...importedMortgage, ...checkIn];
-    expect(monthlyNetWorthSeries(accounts, snapshots, [])).toEqual(
-      monthlyNetWorthSeries(accounts, snapshots),
-    );
   });
 });
 

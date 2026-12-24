@@ -68,10 +68,6 @@ Sum of asset account values minus sum of liability account values.
 A dated record of an account's value at the moment the user updated it — the computed value plus the holdings/prices (or manual balance) behind it. Snapshots are the source of truth for net-worth history: the chart plots recorded snapshots, never reconstructions from historical market prices. A month's net worth = the signed sum over accounts of each account's latest snapshot on or before that month's end (carry-forward). The live headline is separate: current quantities × current market prices.
 _Avoid_: Balance entry, valuation (fine as the verb — "the snapshot's valuation" — but the record is a snapshot).
 
-**Net-worth total**:
-An imported month-level net-worth figure (assets − liabilities, signed) from the archive's net-worth export. It fills net-worth history before the first check-in, when there are no per-account asset snapshots to sum. From the first check-in month on, snapshots always win and totals are ignored (ADR 0003 addendum). It is never per-account and never part of the nest egg.
-_Avoid_: Snapshot (a snapshot is always per-account), balance, historical snapshot.
-
 **Nest egg**:
 The FIRE-eligible portion of net worth: the sum of `cash` and `investment` asset accounts. Property and liabilities are excluded automatically — a house is not withdrawable, and debt payments are already counted in monthly expenses. No per-account configuration.
 _Avoid_: Portfolio, FIRE number (reserved for the *target* nest egg: annual retirement spend ÷ safe withdrawal rate).

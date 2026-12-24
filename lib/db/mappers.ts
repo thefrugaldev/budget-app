@@ -1,7 +1,7 @@
 import type { Category, CategoryTarget, Transaction } from "@/types/budget";
 import type { FireAssumptionOverrides } from "@/types/fire";
 import type { TargetSuggestionDismissal } from "@/types/target-suggestion";
-import type { Account, NetWorthTotal, Snapshot } from "@/types/net-worth";
+import type { Account, Snapshot } from "@/types/net-worth";
 import type { Household, Invite, Member, User } from "@/types/auth";
 import type {
   AccountDocument,
@@ -11,7 +11,6 @@ import type {
   HouseholdDocument,
   InviteDocument,
   MemberDocument,
-  NetWorthTotalDocument,
   SnapshotDocument,
   TargetSuggestionDismissalDocument,
   TransactionDocument,
@@ -108,13 +107,7 @@ export function toSnapshot(doc: SnapshotDocument): Snapshot {
     accountId: doc.accountId,
     date: doc.date,
     value: doc.value,
-    // Only stamped when true, so check-in snapshots stay `{accountId, date, value}`.
-    ...(doc.importRef !== undefined && doc.importRef !== null ? { imported: true as const } : {}),
   };
-}
-
-export function toNetWorthTotal(doc: NetWorthTotalDocument): NetWorthTotal {
-  return { ym: doc.ym, net: doc.net };
 }
 
 // --- FIRE mappers (#110 chunk 3). The document stores only overridden knobs; the
