@@ -23,7 +23,6 @@ const HOUSEHOLD_SCOPED_MODULES = [
   "./monthly-spend.ts",
   "./accounts.ts",
   "./snapshots.ts",
-  "./net-worth-totals.ts",
   "./target-suggestion-dismissals.ts",
   "../db/reset.ts",
 ];
