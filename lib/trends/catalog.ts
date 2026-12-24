@@ -1,0 +1,82 @@
+import type { TrendsSectionSpec } from "@/types/trends";
+
+/**
+ * The Trends page layout (#216 chunk 7, story 3): three sections, each chart
+ * with a plain title, the one-line question it answers, and how much history
+ * it needs before it reads properly (story 6). Ids match the per-chart tracker
+ * in #216. C4 and C5 share one card: the period toggle switches between them.
+ */
+export const TRENDS_SECTIONS: readonly TrendsSectionSpec[] = [
+  {
+    key: "net-worth",
+    title: "Net worth",
+    charts: [
+      {
+        id: "C1",
+        title: "Net worth over time",
+        description: "Where your net worth has gone, month by month.",
+        requirement: { source: "netWorth", unit: "months", ready: 2 },
+      },
+      {
+        id: "C2",
+        title: "Monthly change",
+        description: "How much net worth rose or fell each month.",
+        requirement: { source: "netWorth", unit: "months", ready: 2 },
+      },
+      {
+        id: "C3",
+        title: "Same month each year",
+        description: "Net worth in one month of the year, against that month in earlier years.",
+        requirement: { source: "netWorth", unit: "years", ready: 2 },
+      },
+      {
+        id: "C4-C5",
+        title: "Where growth came from",
+        description: "How much of each change came from what you saved, and how much from the market and everything else.",
+        requirement: { source: "both", unit: "months", ready: 2 },
+      },
+    ],
+  },
+  {
+    key: "spending",
+    title: "Spending",
+    charts: [
+      {
+        id: "C6",
+        title: "Expenses per year",
+        description: "Each year's total spending, and its spending from January through a chosen month.",
+        requirement: { source: "flows", unit: "years", ready: 2 },
+      },
+      {
+        id: "C7",
+        title: "Spending pace",
+        description: "Running total of spending since January: this year against the last two.",
+        requirement: { source: "flows", unit: "years", ready: 2 },
+      },
+      {
+        id: "C8",
+        title: "Monthly expenses by year",
+        description: "Each month's spending this year, against the same month in prior years.",
+        requirement: { source: "flows", unit: "years", ready: 2 },
+      },
+    ],
+  },
+  {
+    key: "saving",
+    title: "Saving",
+    charts: [
+      {
+        id: "C9",
+        title: "Last 12 months",
+        description: "Expenses against savings over the past year.",
+        requirement: { source: "flows", unit: "months", ready: 12 },
+      },
+      {
+        id: "C10",
+        title: "Savings rate by year",
+        description: "The share of gross income saved each year.",
+        requirement: { source: "flows", unit: "years", ready: 2 },
+      },
+    ],
+  },
+];

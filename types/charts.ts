@@ -8,6 +8,8 @@
  * What a hovered or focused point reveals: the tooltip text, which is also the
  * point's `aria-label`. `detailClassName` lets the caller tone the detail line
  * (e.g. a signal token); the primitive doesn't decide what "good" means.
+ * `detail` may hold several lines (`"\n"`): the tooltip shows each on its own
+ * line, and line charts join them with commas in the `aria-label`.
  */
 export type PointDetail = { title: string; detail?: string; detailClassName?: string };
 
@@ -16,7 +18,16 @@ export type PointDetail = { title: string; detail?: string; detailClassName?: st
  * (e.g. `text-chart-1`); marks draw in `currentColor`, and the legend shows the
  * same color beside the `label`, so a series is always named, never color alone.
  */
-export type ChartSeries = { key: string; label: string; colorClass: string };
+export type ChartSeries = {
+  key: string;
+  label: string;
+  colorClass: string;
+  /** Line charts: a `stroke-dasharray`, so lines also differ by shape. Omit for solid. */
+  dash?: string;
+};
+
+/** One line of a multi-series line chart: one value per x slot (`null` = no value, the line breaks). */
+export type LineSeries = ChartSeries & { values: (number | null)[] };
 
 /** One x-axis group of a column chart: a label and one value per series (`null` = no value). */
 export type ColumnGroup = { label: string; values: (number | null)[] };
@@ -36,6 +47,24 @@ export type ColumnGeometry = {
   /** Value → y. Top of the plot is the domain max. */
   yAt: (value: number) => number;
   /** Left and right edges of the plot area. */
+  left: number;
+  right: number;
+};
+
+/**
+ * The plot geometry `LinePlot` hands its marks: where each x slot sits and how
+ * a value maps to y. Marks are drawn in viewBox units.
+ */
+export type LineGeometry = {
+  /** x of slot `i`; slots span the full plot width. */
+  xAt: (i: number) => number;
+  /** Value → y. Top of the plot is the domain max. */
+  yAt: (value: number) => number;
+  /** y of the domain floor: where an area fill closes. */
+  floorY: number;
+  /** Plot edges. */
+  top: number;
+  bottom: number;
   left: number;
   right: number;
 };

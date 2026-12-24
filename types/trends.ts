@@ -80,3 +80,63 @@ export type GrowthSource = {
   /** `change − saved`: "market and other growth". */
   market: number;
 };
+
+/** Which recorded history a Trends chart reads (#216 chunk 7). */
+export type TrendsSource = "netWorth" | "flows" | "both";
+
+/** The span of one source's recorded history, inclusive. */
+export type SourceCoverage = {
+  firstYm: string;
+  lastYm: string;
+  /** Months from `firstYm` through `lastYm`. */
+  months: number;
+  /** Distinct calendar years touched by that span. */
+  years: number;
+};
+
+/**
+ * What history the Trends page has to draw from. `both` is where net worth and
+ * spending/saving overlap (growth sources needs both). `null` = no history.
+ */
+export type TrendsCoverage = {
+  netWorth: SourceCoverage | null;
+  flows: SourceCoverage | null;
+  both: SourceCoverage | null;
+  /** The newest month any source has data for: the default "latest month". */
+  latestYm: string | null;
+};
+
+/**
+ * How much history a chart needs to be meaningful: at least `ready` months or
+ * distinct years of its source. Some but fewer is "limited"; none is "empty".
+ */
+export type ChartRequirement = {
+  source: TrendsSource;
+  unit: "months" | "years";
+  ready: number;
+};
+
+/**
+ * Whether a chart has enough history to draw normally, only partly, or not at
+ * all, with the plain-language note to show when it isn't ready.
+ */
+export type ChartAvailability =
+  | { state: "ready"; note: null }
+  | { state: "limited" | "empty"; note: string };
+
+/** One Trends chart's place on the page: its title, the question it answers, and what it needs. */
+export type TrendsChartSpec = {
+  /** The tracker id in #216 (C1…C10); several may share one card. */
+  id: string;
+  title: string;
+  /** One line on what the chart answers. */
+  description: string;
+  requirement: ChartRequirement;
+};
+
+/** A Trends page section and the charts in it, in order. */
+export type TrendsSectionSpec = {
+  key: "net-worth" | "spending" | "saving";
+  title: string;
+  charts: TrendsChartSpec[];
+};

@@ -6,6 +6,7 @@
 
 import {
   Activity,
+  ChartLine,
   Flame,
   LayoutList,
   Receipt,
@@ -21,7 +22,7 @@ import type { NavItem } from "@/types/nav";
 // each group). Tuned for the #166 desktop-entry / mobile-review split: mobile
 // primaries are the review surfaces (Pulse, FIRE, Net worth, Transactions —
 // story 14), while the data-entry / rarely-opened surfaces (Categories, Income,
-// Settings — story 15) live in the More overflow. Keeps 4 primaries so
+// Settings — story 15) live in the More overflow, as does Trends (#216). Keeps 4 primaries so
 // BottomTabNav's `grid-cols-5` (4 + More) still fits.
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Pulse", href: "/", icon: Activity, mobileTab: "primary" },
@@ -37,6 +38,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // Net Worth is live as of #109 — the "Soon" marker came off with chunk 9
   // (real accounts + a recorded-history trajectory).
   { label: "Net worth", href: "/net-worth", icon: TrendingUp, mobileTab: "primary" },
+  // Trends (#216): the long-run charts that replaced the net-worth Sheet. A
+  // desktop primary beside Net worth; on mobile it joins the More overflow so
+  // the four review primaries stay as they are.
+  { label: "Trends", href: "/trends", icon: ChartLine, mobileTab: "more" },
   { label: "Transactions", href: "/transactions", icon: Receipt, mobileTab: "primary" },
   { label: "Settings", href: "/settings", icon: Settings, mobileTab: "more" },
 ];

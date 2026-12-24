@@ -47,7 +47,7 @@ export function ChartTooltip({
     >
       <p className="font-medium tabular-nums">{detail.title}</p>
       {detail.detail && (
-        <p className={cn("mt-0.5 tabular-nums", detail.detailClassName ?? "text-muted-foreground")}>
+        <p className={cn("mt-0.5 whitespace-pre-line tabular-nums", detail.detailClassName ?? "text-muted-foreground")}>
           {detail.detail}
         </p>
       )}
