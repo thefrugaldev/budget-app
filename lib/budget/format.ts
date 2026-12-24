@@ -16,6 +16,16 @@ export function fmt(amount: number): string {
   });
 }
 
+/**
+ * A change in dollars with its direction as a sign: `"+$1,200"`, `"−$300"`.
+ * Zero reads `"$0"` unsigned. The minus is a true minus sign (U+2212), so the
+ * direction is carried in text, never color alone. Uses {@link fmt}'s rounding.
+ */
+export function fmtSigned(amount: number): string {
+  if (amount === 0) return "$0";
+  return `${amount < 0 ? "−" : "+"}${fmt(Math.abs(amount))}`;
+}
+
 export function fmtExact(amount: number): string {
   return amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }

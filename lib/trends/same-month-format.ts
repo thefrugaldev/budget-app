@@ -1,4 +1,4 @@
-import { fmt, monthLabel } from "@/lib/budget";
+import { fmt, fmtSigned, monthLabel } from "@/lib/budget";
 import type { PointDetail } from "@/types/charts";
 import type { SameMonthComparison, SameMonthRow } from "@/types/trends";
 
@@ -8,11 +8,9 @@ import type { SameMonthComparison, SameMonthRow } from "@/types/trends";
  * anchor. The sign carries the direction in text, never color alone. Pure.
  */
 
-const signOf = (n: number) => (n < 0 ? "−" : "+");
-
 /** "+$12,000" / "−$3,000": growth since a year, signed. */
 export function growthSinceAmount(row: SameMonthRow): string {
-  return `${signOf(row.growthSince)}${fmt(Math.abs(row.growthSince))}`;
+  return fmtSigned(row.growthSince);
 }
 
 /**
@@ -24,7 +22,7 @@ export function growthSincePercent(row: SameMonthRow): string {
   if (row.growthSincePct === null) return "—";
   const tenths = Math.round(Math.abs(row.growthSincePct * 1000));
   const text = `${(tenths / 10).toFixed(1)}%`;
-  return tenths === 0 ? text : `${signOf(row.growthSincePct)}${text}`;
+  return tenths === 0 ? text : `${row.growthSincePct < 0 ? "−" : "+"}${text}`;
 }
 
 /**
