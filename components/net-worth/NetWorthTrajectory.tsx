@@ -6,6 +6,7 @@ import { useState } from "react";
 import { LineChart } from "@/components/charts/LineChart";
 import { useLocalTodayIso } from "@/hooks/useLocalTodayIso";
 import { fmt, monthLabel, monthLabelShort } from "@/lib/budget";
+import { netWorthPointDetail } from "@/lib/net-worth/point-detail";
 import { cn } from "@/lib/utils";
 import type { NetWorthPoint } from "@/types/net-worth";
 
@@ -151,32 +152,9 @@ function renderTrend(visible: NetWorthPoint[]) {
         baseline="fit"
         area
         ariaLabel={summary}
-        formatPoint={(point, i) => {
-          // `point.value` is this month's net; `visible[i].ym` supplies the month
-          // key the primitive's positional `LinePoint` deliberately doesn't carry.
-          const p = visible[i];
-          const prev = visible[i - 1];
-          const title = `${monthLabel(p.ym)} · ${fmt(point.value)}`;
-          if (!prev) return { title, detail: "First recorded month" };
-          const mom = point.value - prev.net;
-          const msign = mom >= 0 ? "+" : "−";
-          const mpct =
-            prev.net > 0 ? ` (${msign}${Math.abs((mom / prev.net) * 100).toFixed(0)}%)` : "";
-          // Up is good, down is bad — same mapping as the change headline; the
-          // sign carries direction as text, so color is enhancement, not the
-          // only cue. Flat stays muted.
-          const tone =
-            mom > 0
-              ? "text-signal-good-foreground"
-              : mom < 0
-                ? "text-signal-bad-foreground"
-                : undefined;
-          return {
-            title,
-            detail: `${msign}${fmt(Math.abs(mom))}${mpct} vs ${monthLabelShort(prev.ym)}`,
-            detailClassName: tone,
-          };
-        }}
+        // `visible[i]` supplies the month key the primitive's positional
+        // `LinePoint` deliberately doesn't carry.
+        formatPoint={(_, i) => netWorthPointDetail(visible[i], visible[i - 1])}
       />
 
       {/* The chart's data as text (story 22): a navigable table for screen
