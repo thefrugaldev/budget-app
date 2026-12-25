@@ -258,41 +258,43 @@ export function ProjectionChart({ data }: { data: ProjectionChartData }) {
       </div>
 
       {/* The chart's milestones as text for screen readers. */}
-      <table className="sr-only">
-        <caption>FIRE projection milestones</caption>
-        <thead>
-          <tr>
-            <th scope="col">Milestone</th>
-            <th scope="col">Amount</th>
-            <th scope="col">Projected date</th>
-            <th scope="col">Age</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Nest egg today</th>
-            <td>{fmt(nowValue)}</td>
-            <td>—</td>
-            <td>—</td>
-          </tr>
-          {fireNumber != null && (
+      <div className="sr-only">
+        <table>
+          <caption>FIRE projection milestones</caption>
+          <thead>
             <tr>
-              <th scope="row">FIRE number</th>
-              <td>{fmt(fireNumber)}</td>
-              <td>{fireCrossingYm ? monthLabel(fireCrossingYm) : "Not within horizon"}</td>
-              <td>{fireCrossingYm && ageAt(fireCrossingYm) != null ? ageAt(fireCrossingYm) : "—"}</td>
+              <th scope="col">Milestone</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Projected date</th>
+              <th scope="col">Age</th>
             </tr>
-          )}
-          {coastNumber != null && (
+          </thead>
+          <tbody>
             <tr>
-              <th scope="row">Coast number</th>
-              <td>{fmt(coastNumber)}</td>
-              <td>{coastCrossingYm ? monthLabel(coastCrossingYm) : "Not within horizon"}</td>
-              <td>{coastCrossingYm && ageAt(coastCrossingYm) != null ? ageAt(coastCrossingYm) : "—"}</td>
+              <th scope="row">Nest egg today</th>
+              <td>{fmt(nowValue)}</td>
+              <td>—</td>
+              <td>—</td>
             </tr>
-          )}
-        </tbody>
-      </table>
+            {fireNumber != null && (
+              <tr>
+                <th scope="row">FIRE number</th>
+                <td>{fmt(fireNumber)}</td>
+                <td>{fireCrossingYm ? monthLabel(fireCrossingYm) : "Not within horizon"}</td>
+                <td>{fireCrossingYm && ageAt(fireCrossingYm) != null ? ageAt(fireCrossingYm) : "—"}</td>
+              </tr>
+            )}
+            {coastNumber != null && (
+              <tr>
+                <th scope="row">Coast number</th>
+                <td>{fmt(coastNumber)}</td>
+                <td>{coastCrossingYm ? monthLabel(coastCrossingYm) : "Not within horizon"}</td>
+                <td>{coastCrossingYm && ageAt(coastCrossingYm) != null ? ageAt(coastCrossingYm) : "—"}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -11,6 +11,11 @@ import { cn } from "@/lib/utils";
  *
  * The first column is the row header (`<th scope="row">`); the rest are values,
  * right-aligned in tabular figures.
+ *
+ * Hidden, the table sits inside an `sr-only` div rather than carrying the class
+ * itself: a table grows to fit its rows whatever height it's given, so an
+ * `sr-only` table of a long series stays clipped from view but still stretches
+ * the page's scroll height, leaving blank space below the last card.
  */
 export function ChartDataTable({
   caption,
@@ -26,8 +31,8 @@ export function ChartDataTable({
   visible?: boolean;
   className?: string;
 }) {
-  return (
-    <table className={cn(visible ? "w-full text-sm tabular-nums" : "sr-only", className)}>
+  const table = (
+    <table className={cn(visible && "w-full text-sm tabular-nums", className)}>
       <caption className={visible ? "sr-only" : undefined}>{caption}</caption>
       <thead>
         <tr className={visible ? "border-b border-border text-xs text-muted-foreground" : undefined}>
@@ -54,4 +59,5 @@ export function ChartDataTable({
       </tbody>
     </table>
   );
+  return visible ? table : <div className="sr-only">{table}</div>;
 }
