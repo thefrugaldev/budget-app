@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 
-import { ChartPlaceholder } from "@/components/trends/ChartPlaceholder";
 import { MonthControl } from "@/components/trends/MonthControl";
 import { PeriodControl } from "@/components/trends/PeriodControl";
 import { TrendsChartCard } from "@/components/trends/TrendsChartCard";
@@ -11,6 +10,8 @@ import { MonthlyNetWorthChange } from "@/components/trends/net-worth/MonthlyNetW
 import { NetWorthOverTime } from "@/components/trends/net-worth/NetWorthOverTime";
 import { SameMonthControls } from "@/components/trends/net-worth/SameMonthControls";
 import { SameMonthEachYear } from "@/components/trends/net-worth/SameMonthEachYear";
+import { RollingSavedVsSpent } from "@/components/trends/saving/RollingSavedVsSpent";
+import { SavingsRateByYear } from "@/components/trends/saving/SavingsRateByYear";
 import { ExpensesPerYear } from "@/components/trends/spending/ExpensesPerYear";
 import { MonthlyExpensesByYear } from "@/components/trends/spending/MonthlyExpensesByYear";
 import { SpendingPace } from "@/components/trends/spending/SpendingPace";
@@ -18,6 +19,7 @@ import { currentMonthKey } from "@/lib/budget";
 import { monthlyNetWorthSeries } from "@/lib/net-worth/series";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
+import { listCategoryTargets } from "@/lib/repositories/category-targets";
 import { listSnapshots } from "@/lib/repositories/snapshots";
 import { listAllTransactions } from "@/lib/repositories/transactions";
 import {
@@ -26,11 +28,12 @@ import {
   chartAvailability,
   monthOfYm,
   monthlyFlows,
+  savingsRateByYear,
   trendsCoverage,
 } from "@/lib/trends";
 import type { MonthlyTrendPoint } from "@/types/budget";
 import type { NetWorthPoint } from "@/types/net-worth";
-import type { TrendsCoverage } from "@/types/trends";
+import type { TrendsCoverage, YearSavingsRate } from "@/types/trends";
 
 export const metadata: Metadata = {
   title: "Trends",
@@ -46,15 +49,16 @@ const CONTAINER =
  *
  * The shell (chunk 7) lays out the three sections, every chart's card with
  * its title, one-liner and controls, and empty/limited states from recorded
- * coverage. Charts replace the placeholders chunk by chunk: C1 and C2 landed
- * in chunk 8, C3 in chunk 9, C4/C5 in chunk 11, C6–C8 in chunk 12.
+ * coverage. Charts: C1 and C2 (chunk 8), C3 (9), C4/C5 (11), C6–C8 (12),
+ * C9/C10 (13).
  */
 export default async function TrendsPage() {
-  const [accounts, snapshots, transactions, categories] = await Promise.all([
+  const [accounts, snapshots, transactions, categories, targets] = await Promise.all([
     listAccounts(),
     listSnapshots(),
     listAllTransactions(),
     listCategories(),
+    listCategoryTargets(),
   ]);
 
   // The same monthly series the Net worth page's trajectory draws (story 8),
@@ -62,6 +66,13 @@ export default async function TrendsPage() {
   const series = monthlyNetWorthSeries(accounts, snapshots);
   const flows = monthlyFlows(transactions, categories, currentMonthKey());
   const coverage = trendsCoverage(series, flows);
+  // Saved ÷ gross income per year, with the same income math as Pulse (story 24).
+  const rates = savingsRateByYear(
+    flows,
+    categories.filter((c) => c.kind === "income"),
+    targets,
+    transactions,
+  );
 
   return (
     <div className={CONTAINER}>
@@ -85,7 +96,7 @@ export default async function TrendsPage() {
               controls={controlsFor(chart.id, coverage, series)}
               footnote={chart.footnote}
             >
-              {chartFor(chart.id, series, flows)}
+              {chartFor(chart.id, series, flows, rates)}
             </TrendsChartCard>
           ))}
         </TrendsSection>
@@ -94,8 +105,13 @@ export default async function TrendsPage() {
   );
 }
 
-/** The chart drawn in a card; charts not shipped yet keep the placeholder. */
-function chartFor(id: string, series: NetWorthPoint[], flows: MonthlyTrendPoint[]): ReactNode {
+/** The chart drawn in a card, by tracker id. */
+function chartFor(
+  id: string,
+  series: NetWorthPoint[],
+  flows: MonthlyTrendPoint[],
+  rates: YearSavingsRate[],
+): ReactNode {
   switch (id) {
     case "C1":
       return <NetWorthOverTime series={series} />;
@@ -126,8 +142,12 @@ function chartFor(id: string, series: NetWorthPoint[], flows: MonthlyTrendPoint[
       return <SpendingPace flows={flows} />;
     case "C8":
       return <MonthlyExpensesByYear flows={flows} />;
+    case "C9":
+      return <RollingSavedVsSpent flows={flows} />;
+    case "C10":
+      return <SavingsRateByYear rows={rates} />;
     default:
-      return <ChartPlaceholder />;
+      return null;
   }
 }
 

@@ -5,7 +5,8 @@
  *   - monthly-flows.ts   the continuous monthly spent/saved series everything derives from
  *   - spending.ts        expenses per year, monthly by year, running total by year (C6–C8)
  *   - spending-format.ts words for the spending charts: spans, year lines, tooltips, summaries (C6–C8)
- *   - saving.ts          trailing expenses vs. savings, savings rate by year (C9–C10)
+ *   - saving.ts          rolling 12-month expenses vs. savings, savings rate by year (C9–C10)
+ *   - saving-format.ts   words for the saving charts: tooltips and summaries (C9–C10)
  *   - net-worth.ts       monthly change and same month each year, over `monthlyNetWorthSeries` (C1–C3)
  *   - same-month-format.ts  words for the same-month chart: growth since, tooltips, summary (C3)
  *   - growth-sources.ts  net-worth change split into saved vs. market (C4–C5)
@@ -28,7 +29,16 @@ export {
   yearLines,
   yearMonthDetail,
 } from "./spending-format";
-export { savingsRateByYear, trailingFlows } from "./saving";
+export { rollingFlows, savingsRateByYear } from "./saving";
+export {
+  ROLLING_SAVED_LABEL,
+  ROLLING_SPENT_LABEL,
+  SAVINGS_RATE_LABEL,
+  rollingFlowsDetail,
+  rollingFlowsSummary,
+  savingsRateDetail,
+  savingsRateSummary,
+} from "./saving-format";
 export { monthlyNetWorthChange, sameMonthComparison } from "./net-worth";
 export {
   growthSinceAmount,

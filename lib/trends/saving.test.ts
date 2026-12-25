@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Category, CategoryTarget, Transaction } from "@/types/budget";
 
-import { monthlyFlows, savingsRateByYear, trailingFlows } from ".";
+import { monthlyFlows, rollingFlows, savingsRateByYear } from ".";
 
 const groceries: Category = { id: "groc", name: "Groceries", kind: "expense", activeFrom: "2025-01" };
 const hysa: Category = { id: "hysa", name: "HYSA", kind: "savings", activeFrom: "2025-01" };
@@ -26,25 +26,29 @@ const tx = (categoryId: string, date: string, amount: number): Transaction => ({
   amount,
 });
 
-describe("trailingFlows", () => {
-  const points = monthlyFlows(
-    Array.from({ length: 15 }, (_, i) => {
-      const d = new Date(Date.UTC(2025, i, 5));
-      return tx("groc", d.toISOString().slice(0, 10), i + 1);
-    }),
-    cats,
-    "2026-03",
-  );
-
-  it("returns the last 12 months, oldest first", () => {
-    const last = trailingFlows(points);
-    expect(last).toHaveLength(12);
-    expect(last[0].ym).toBe("2025-04");
-    expect(last[11]).toEqual({ ym: "2026-03", spent: 15, saved: 0 });
+describe("rollingFlows", () => {
+  const point = (ym: string, spent: number, saved: number) => ({ ym, spent, saved });
+  const months = Array.from({ length: 14 }, (_, i) => {
+    const ym = `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
+    return point(ym, i + 1, 10 * (i + 1));
   });
 
-  it("returns what exists when history is shorter", () => {
-    expect(trailingFlows(points.slice(0, 3))).toHaveLength(3);
+  it("sums each trailing 12 months, starting at the first full window", () => {
+    const rolled = rollingFlows(months);
+    expect(rolled.map((p) => p.ym)).toEqual(["2025-12", "2026-01", "2026-02"]);
+    expect(rolled[0]).toEqual({ ym: "2025-12", spent: 78, saved: 780 }); // 1..12
+    expect(rolled[2]).toEqual({ ym: "2026-02", spent: 102, saved: 1020 }); // 3..14
+  });
+
+  it("is empty when history is shorter than one window", () => {
+    expect(rollingFlows(months.slice(0, 11))).toEqual([]);
+  });
+
+  it("takes a shorter window", () => {
+    expect(rollingFlows(months.slice(0, 3), 2)).toEqual([
+      point("2025-02", 3, 30),
+      point("2025-03", 5, 50),
+    ]);
   });
 });
 

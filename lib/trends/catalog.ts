@@ -76,8 +76,8 @@ export const TRENDS_SECTIONS: readonly TrendsSectionSpec[] = [
     charts: [
       {
         id: "C9",
-        title: "Last 12 months",
-        description: "Expenses against savings over the past year.",
+        title: "Saved vs. spent",
+        description: "Savings against expenses, each a rolling 12-month total, so one-off months don't distort the trend.",
         requirement: { source: "flows", unit: "months", ready: 12 },
         footnote: SAVINGS_SCOPE_NOTE,
       },
