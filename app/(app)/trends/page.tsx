@@ -11,6 +11,9 @@ import { MonthlyNetWorthChange } from "@/components/trends/net-worth/MonthlyNetW
 import { NetWorthOverTime } from "@/components/trends/net-worth/NetWorthOverTime";
 import { SameMonthControls } from "@/components/trends/net-worth/SameMonthControls";
 import { SameMonthEachYear } from "@/components/trends/net-worth/SameMonthEachYear";
+import { ExpensesPerYear } from "@/components/trends/spending/ExpensesPerYear";
+import { MonthlyExpensesByYear } from "@/components/trends/spending/MonthlyExpensesByYear";
+import { SpendingPace } from "@/components/trends/spending/SpendingPace";
 import { currentMonthKey } from "@/lib/budget";
 import { monthlyNetWorthSeries } from "@/lib/net-worth/series";
 import { listAccounts } from "@/lib/repositories/accounts";
@@ -44,7 +47,7 @@ const CONTAINER =
  * The shell (chunk 7) lays out the three sections, every chart's card with
  * its title, one-liner and controls, and empty/limited states from recorded
  * coverage. Charts replace the placeholders chunk by chunk: C1 and C2 landed
- * in chunk 8, C3 in chunk 9, C4/C5 in chunk 11.
+ * in chunk 8, C3 in chunk 9, C4/C5 in chunk 11, C6–C8 in chunk 12.
  */
 export default async function TrendsPage() {
   const [accounts, snapshots, transactions, categories] = await Promise.all([
@@ -112,6 +115,17 @@ function chartFor(id: string, series: NetWorthPoint[], flows: MonthlyTrendPoint[
           <GrowthSources series={series} flows={flows} />
         </Suspense>
       );
+    case "C6":
+      // Reads its "Compare Jan through" month from the URL.
+      return (
+        <Suspense fallback={null}>
+          <ExpensesPerYear flows={flows} />
+        </Suspense>
+      );
+    case "C7":
+      return <SpendingPace flows={flows} />;
+    case "C8":
+      return <MonthlyExpensesByYear flows={flows} />;
     default:
       return <ChartPlaceholder />;
   }

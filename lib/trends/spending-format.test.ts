@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+
+import type { YearExpenseTotals, YearMonthSeries } from "@/types/trends";
+
+import {
+  expensesByYearDetail,
+  expensesByYearSummary,
+  monthlyExpensesSummary,
+  spendingPaceSummary,
+  throughSeriesLabel,
+  throughSpan,
+  yearLines,
+  yearMonthDetail,
+} from "./spending-format";
+
+const totals = (year: number, fullYear: number, throughMonth: number): YearExpenseTotals => ({
+  year,
+  fullYear,
+  throughMonth,
+});
+
+/** Twelve slots: the given values from January, then `null` (not happened yet). */
+const months = (year: number, values: number[]): YearMonthSeries => ({
+  year,
+  values: Array.from({ length: 12 }, (_, i) => values[i] ?? null),
+});
+
+describe("throughSpan / throughSeriesLabel", () => {
+  it("names January through the chosen month", () => {
+    expect(throughSpan(4)).toBe("Jan–Apr");
+    expect(throughSpan(12)).toBe("Jan–Dec");
+    expect(throughSeriesLabel(6)).toBe("Jan–Jun only");
+  });
+
+  it("names January alone without a range", () => {
+    expect(throughSpan(1)).toBe("Jan");
+  });
+});
+
+describe("expensesByYearDetail", () => {
+  it("gives a past year's full-year and Jan–month totals", () => {
+    expect(expensesByYearDetail(totals(2025, 147_000, 48_000), 4, false)).toEqual({
+      title: "2025",
+      detail: "Full year $147,000\nJan–Apr $48,000",
+    });
+  });
+
+  it("calls the latest year's total year to date", () => {
+    expect(expensesByYearDetail(totals(2026, 150_000, 55_000), 4, true)).toEqual({
+      title: "2026 so far",
+      detail: "Year to date $150,000\nJan–Apr $55,000",
+    });
+  });
+});
+
+describe("expensesByYearSummary", () => {
+  const rows = [totals(2024, 166_000, 58_000), totals(2025, 147_000, 48_000), totals(2026, 150_000, 55_200)];
+
+  it("compares the latest year's Jan–month spending with the year before", () => {
+    expect(expensesByYearSummary(rows, 4, "2026-11")).toBe(
+      "Jan–Apr 2026: $55,200, $7,200 more (+15.0%) than Jan–Apr 2025.",
+    );
+  });
+
+  it("says less when spending fell", () => {
+    const fell = [totals(2025, 100_000, 50_000), totals(2026, 90_000, 40_000)];
+    expect(expensesByYearSummary(fell, 6, "2026-11")).toBe(
+      "Jan–Jun 2026: $40,000, $10,000 less (−20.0%) than Jan–Jun 2025.",
+    );
+  });
+
+  it("says the same when the totals match to the dollar", () => {
+    const same = [totals(2025, 100_000, 40_000.2), totals(2026, 90_000, 40_000)];
+    expect(expensesByYearSummary(same, 6, "2026-11")).toBe("Jan–Jun 2026: $40,000, the same as Jan–Jun 2025.");
+  });
+
+  it("says when the chosen month is past the latest month recorded", () => {
+    expect(expensesByYearSummary(rows, 12, "2026-11")).toBe(
+      "Jan–Dec 2026: $55,200, $7,200 more (+15.0%) than Jan–Dec 2025. 2026 is only recorded through November.",
+    );
+  });
+
+  it("states only the total when there is no earlier year", () => {
+    expect(expensesByYearSummary([totals(2026, 9_000, 9_000)], 3, "2026-03")).toBe("Jan–Mar 2026: $9,000.");
+  });
+
+  it("is empty with no years", () => {
+    expect(expensesByYearSummary([], 3, "2026-03")).toBe("");
+  });
+});
+
+describe("yearLines", () => {
+  it("lists years newest first, the year in progress in the primary color", () => {
+    const lines = yearLines([months(2024, [1]), months(2025, [2]), months(2026, [3])]);
+    expect(lines.map((l) => l.label)).toEqual(["2026", "2025", "2024"]);
+    expect(lines.map((l) => l.colorClass)).toEqual(["text-chart-1", "text-chart-2", "text-chart-3"]);
+    expect(lines[0].values[0]).toBe(3);
+  });
+});
+
+describe("yearMonthDetail", () => {
+  const rows = [months(2025, [10, 20, 30]), months(2026, [15, 25])];
+
+  it("names the month and gives each year's value, newest first", () => {
+    expect(yearMonthDetail(rows, 1)).toEqual({ title: "February", detail: "2026 $25.00\n2025 $20.00" });
+  });
+
+  it("leaves out a year whose month hasn't happened yet", () => {
+    expect(yearMonthDetail(rows, 2)).toEqual({ title: "March", detail: "2025 $30.00" });
+  });
+
+  it("says no data when no year has the month", () => {
+    expect(yearMonthDetail(rows, 11)).toEqual({ title: "December", detail: "No data" });
+  });
+});
+
+describe("spendingPaceSummary", () => {
+  it("compares the running total so far with the year before at the same month", () => {
+    const rows = [months(2025, [10_000, 20_000, 30_000]), months(2026, [12_000, 24_000])];
+    expect(spendingPaceSummary(rows)).toBe(
+      "Through Feb 2026: $24,000 spent so far, $4,000 more (+20.0%) than through Feb 2025.",
+    );
+  });
+
+  it("states only the total without an earlier year", () => {
+    expect(spendingPaceSummary([months(2026, [12_000])])).toBe("Through Jan 2026: $12,000 spent so far.");
+  });
+
+  it("is empty with no data", () => {
+    expect(spendingPaceSummary([])).toBe("");
+    expect(spendingPaceSummary([months(2026, [])])).toBe("");
+  });
+});
+
+describe("monthlyExpensesSummary", () => {
+  it("names the latest year's highest month", () => {
+    const rows = [months(2025, [50_000]), months(2026, [9_000, 17_000, 11_000])];
+    expect(monthlyExpensesSummary(rows)).toBe("Highest month in 2026 so far: February, $17,000.");
+  });
+
+  it("is empty with no data", () => {
+    expect(monthlyExpensesSummary([])).toBe("");
+  });
+});

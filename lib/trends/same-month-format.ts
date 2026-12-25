@@ -1,4 +1,4 @@
-import { fmt, fmtSigned, monthLabel } from "@/lib/budget";
+import { fmt, fmtSigned, fmtSignedPct, monthLabel } from "@/lib/budget";
 import type { PointDetail } from "@/types/charts";
 import type { SameMonthComparison, SameMonthRow } from "@/types/trends";
 
@@ -14,15 +14,11 @@ export function growthSinceAmount(row: SameMonthRow): string {
 }
 
 /**
- * "+42.3%" / "−8.1%", to one decimal. A change that rounds to zero reads
- * "0.0%", unsigned, rather than "+0.0%" or "−0.0%". "—" when that year's net
- * worth was zero.
+ * "+42.3%" / "−8.1%", to one decimal ("0.0%" when it rounds to zero). "—" when
+ * that year's net worth was zero.
  */
 export function growthSincePercent(row: SameMonthRow): string {
-  if (row.growthSincePct === null) return "—";
-  const tenths = Math.round(Math.abs(row.growthSincePct * 1000));
-  const text = `${(tenths / 10).toFixed(1)}%`;
-  return tenths === 0 ? text : `${row.growthSincePct < 0 ? "−" : "+"}${text}`;
+  return fmtSignedPct(row.growthSincePct);
 }
 
 /**
