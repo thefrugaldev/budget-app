@@ -159,23 +159,25 @@ function renderTrend(visible: NetWorthPoint[]) {
 
       {/* The chart's data as text (story 22): a navigable table for screen
           readers, mirroring the visible window. */}
-      <table className="sr-only">
-        <caption>Recorded net worth by month</caption>
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            <th scope="col">Net worth</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map((p) => (
-            <tr key={p.ym}>
-              <th scope="row">{monthLabel(p.ym)}</th>
-              <td>{fmt(p.net)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Recorded net worth by month</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Net worth</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {visible.map((p) => (
+              <tr key={p.ym}>
+                <th scope="row">{monthLabel(p.ym)}</th>
+                <td>{fmt(p.net)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
