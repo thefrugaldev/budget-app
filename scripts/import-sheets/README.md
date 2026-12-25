@@ -147,35 +147,6 @@ sums. Exits non-zero on any divergence, naming the offending cell's source
 holds seed or hand-entered data. `parity.ts` — `expectedTotals` (pure) +
 `checkParity` + CLI.
 
-## Trends parity (#216 chunk 5)
-
-```
-MONGODB_URI=… pnpm trends:parity <archive-dir> [--db <name>]
-```
-
-**Read-only:** it never writes to the database. Proves the Trends page's
-calculations agree with the Google Sheet. It reads the household's accounts,
-snapshots, categories and transactions through the app's mappers, runs the
-`lib/trends` functions, and diffs them against the Sheet's monthly export at the
-archive root (`MF Net Worth Export.xlsx`), with a $0.01 tolerance.
-
-- **Always compared** (the `Net Worth` column): monthly net worth, monthly
-  change, same-month growth since each prior year, and the yearly change behind
-  growth sources.
-- **Compared when the export has the column:** monthly and yearly `Expenses`
-  and `Savings`.
-- **Never compared:** savings rate, because the app deliberately uses its own
-  definition.
-
-A divergence is *explained* when a reason matches it: an archive override in
-that budget month, or an entry in the optional `import/trends-explained.json`
-(`[{ "period": "YYYY-MM" | "YYYY", "metrics"?: [...], "reason": "…" }]`). Any
-other divergence is *unexplained* and exits 1. The full report, with figures, is
-written to `<archive>/import/reports/trends-parity.json`; stdout prints only
-counts and periods. `sheet-export.ts` reads the export, and `trends-parity.ts`
-holds `compareTrends` + `archiveExplanations` (pure), `loadTrendsInputs`, and
-the CLI.
-
 ## Storage audit (chunk 6)
 
 ```

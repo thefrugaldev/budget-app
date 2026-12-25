@@ -21,8 +21,7 @@
     "import:extract": "tsx scripts/import-sheets/extract.ts",
     "import:apply": "tsx scripts/import-sheets/apply.ts",
     "import:parity": "tsx scripts/import-sheets/parity.ts",
-    "import:audit": "tsx scripts/import-sheets/storage-audit.ts",
-    "trends:parity": "tsx scripts/import-sheets/trends-parity.ts"
+    "import:audit": "tsx scripts/import-sheets/storage-audit.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
