@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fmt, fmtSigned } from "./format";
+import { fmt, fmtSigned, fmtSignedPct } from "./format";
 
 describe("fmt", () => {
   it("shows whole dollars once the magnitude clears $100", () => {
@@ -31,5 +31,22 @@ describe("fmtSigned", () => {
 
   it("leaves zero unsigned", () => {
     expect(fmtSigned(0)).toBe("$0");
+  });
+});
+
+describe("fmtSignedPct", () => {
+  it("signs a fraction as a percentage to one decimal", () => {
+    expect(fmtSignedPct(0.22299)).toBe("+22.3%");
+    expect(fmtSignedPct(-0.25)).toBe("−25.0%");
+    expect(fmtSignedPct(9.7914)).toBe("+979.1%");
+  });
+
+  it("leaves a change that rounds to zero unsigned", () => {
+    expect(fmtSignedPct(0.0004)).toBe("0.0%");
+    expect(fmtSignedPct(-0.0004)).toBe("0.0%");
+  });
+
+  it("reads a dash when there is nothing to compare against", () => {
+    expect(fmtSignedPct(null)).toBe("—");
   });
 });

@@ -1,0 +1,53 @@
+"use client";
+
+import { ChartDataTable } from "@/components/charts/ChartDataTable";
+import { MultiLineChart } from "@/components/charts/MultiLineChart";
+import { fmt } from "@/lib/budget";
+import { MONTH_AXIS_LABELS, yearLines, yearMonthDetail } from "@/lib/trends";
+import type { YearMonthSeries } from "@/types/trends";
+
+/**
+ * One line per year across January–December (#216 C7, C8): the shared body of
+ * the spending-pace and monthly-expenses charts. A summary sentence leads; the
+ * newest year is the solid primary line and stops at the latest month; hover
+ * or focus names the month and every year's value; and an sr-only table gives
+ * the same figures by month.
+ */
+export function YearMonthLines({
+  rows,
+  name,
+  summary,
+}: {
+  /** The years to draw, oldest first, as `lib/trends` returns them. */
+  rows: YearMonthSeries[];
+  /** What the chart shows, for its aria-label and table caption. */
+  name: string;
+  summary: string;
+}) {
+  if (rows.length === 0) return null;
+  const lines = yearLines(rows);
+
+  return (
+    <>
+      <p className="mb-3 text-sm text-muted-foreground tabular-nums">{summary}</p>
+      <MultiLineChart
+        labels={[...MONTH_AXIS_LABELS]}
+        series={lines}
+        ariaLabel={`${name}. ${summary}`}
+        detail={(i) => yearMonthDetail(rows, i)}
+      />
+      <ChartDataTable
+        caption={name}
+        columns={["Month", ...lines.map((l) => l.label)]}
+        rows={MONTH_AXIS_LABELS.map((month, i) => ({
+          key: month,
+          header: month,
+          cells: lines.map((l) => {
+            const v = l.values[i];
+            return v === null || v === undefined ? "—" : fmt(v);
+          }),
+        }))}
+      />
+    </>
+  );
+}

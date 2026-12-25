@@ -26,6 +26,19 @@ export function fmtSigned(amount: number): string {
   return `${amount < 0 ? "−" : "+"}${fmt(Math.abs(amount))}`;
 }
 
+/**
+ * A fractional change as a signed percentage to one decimal: `0.223` →
+ * `"+22.3%"`, `-0.081` → `"−8.1%"` (true minus, like {@link fmtSigned}). A
+ * change that rounds to zero reads `"0.0%"`, unsigned; `null` (no base to
+ * compare against) reads `"—"`.
+ */
+export function fmtSignedPct(fraction: number | null): string {
+  if (fraction === null) return "—";
+  const tenths = Math.round(Math.abs(fraction * 1000));
+  const text = `${(tenths / 10).toFixed(1)}%`;
+  return tenths === 0 ? text : `${fraction < 0 ? "−" : "+"}${text}`;
+}
+
 export function fmtExact(amount: number): string {
   return amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
