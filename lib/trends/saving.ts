@@ -7,13 +7,27 @@ import type { YearSavingsRate } from "@/types/trends";
  */
 
 /**
- * The last `months` points (default 12) of the `monthlyFlows` series —
- * expenses next to savings for each month, oldest first (C9, story 27). The
- * series is continuous, so this is simply its tail; fewer points come back
- * when the history is shorter.
+ * Rolling totals of expenses and savings (C9, story 23): for each month, the
+ * sum of that month and the `window - 1` before it (default 12, a trailing
+ * year), so one-off months don't distort the trend. Oldest first; the series
+ * starts at the first month with a full window behind it, so it is
+ * `window - 1` points shorter than the input (empty when history is shorter
+ * than one window).
  */
-export function trailingFlows(points: MonthlyTrendPoint[], months = 12): MonthlyTrendPoint[] {
-  return points.slice(-months);
+export function rollingFlows(points: MonthlyTrendPoint[], window = 12): MonthlyTrendPoint[] {
+  const out: MonthlyTrendPoint[] = [];
+  let spent = 0;
+  let saved = 0;
+  points.forEach((p, i) => {
+    spent += p.spent;
+    saved += p.saved;
+    if (i >= window) {
+      spent -= points[i - window].spent;
+      saved -= points[i - window].saved;
+    }
+    if (i >= window - 1) out.push({ ym: p.ym, spent, saved });
+  });
+  return out;
 }
 
 /**
