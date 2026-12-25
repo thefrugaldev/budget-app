@@ -151,9 +151,7 @@ export function spendingPaceSummary(rows: YearMonthSeries[]): string {
 export function monthlyExpensesSummary(rows: YearMonthSeries[]): string {
   const latest = latestMonth(rows);
   if (!latest) return "";
-  let top = 0;
-  latest.row.values.forEach((v, i) => {
-    if (v !== null && v > (latest.row.values[top] as number)) top = i;
-  });
-  return `Highest month in ${latest.row.year} so far: ${MONTHS_LONG[top]}, ${fmt(latest.row.values[top] as number)}.`;
+  const present = latest.row.values.flatMap((v, i) => (v === null ? [] : [{ v, i }]));
+  const top = present.reduce((best, p) => (p.v > best.v ? p : best));
+  return `Highest month in ${latest.row.year} so far: ${MONTHS_LONG[top.i]}, ${fmt(top.v)}.`;
 }

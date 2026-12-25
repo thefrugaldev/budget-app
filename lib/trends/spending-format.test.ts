@@ -138,6 +138,11 @@ describe("monthlyExpensesSummary", () => {
     expect(monthlyExpensesSummary(rows)).toBe("Highest month in 2026 so far: February, $17,000.");
   });
 
+  it("skips months with no value, even a leading one", () => {
+    const rows = [{ year: 2026, values: [null, 4_000, 7_000, ...Array(9).fill(null)] }];
+    expect(monthlyExpensesSummary(rows)).toBe("Highest month in 2026 so far: March, $7,000.");
+  });
+
   it("is empty with no data", () => {
     expect(monthlyExpensesSummary([])).toBe("");
   });
