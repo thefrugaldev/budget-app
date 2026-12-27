@@ -155,6 +155,58 @@ describe("niceScale", () => {
     expect(ticks.every((t) => Number.isFinite(t))).toBe(true);
   });
 
+  it("ends the axis near the data instead of nearly doubling it", () => {
+    // The Saved vs. spent case from the #236 audit: data to ~$210K drew a 0–400K axis.
+    const s = niceScale(0, 210327, 4);
+    expect(s.niceMax).toBe(250000);
+    expect(s.ticks).toEqual([0, 50000, 100000, 150000, 200000, 250000]);
+  });
+
+  it("fits a signed domain tightly and keeps a zero gridline", () => {
+    // Rolling 12 growth: about −$50K to $520K drew −500K to 1M.
+    const s = niceScale(-50000, 520000, 4);
+    expect(s.niceMin).toBeGreaterThanOrEqual(-200000);
+    expect(s.niceMax).toBeLessThanOrEqual(600000);
+    expect(s.ticks).toContain(0);
+  });
+
+  it("never pads more than one step beyond the data at either end", () => {
+    for (const [lo, hi] of [
+      [0, 30000],
+      [0, 152000],
+      [-180000, 145000],
+      [108000, 1580000],
+      [0, 0.96],
+      [3, 7],
+    ]) {
+      const s = niceScale(lo, hi, 4);
+      expect(s.niceMin).toBeLessThanOrEqual(lo);
+      expect(s.niceMax).toBeGreaterThanOrEqual(hi);
+      expect(lo - s.niceMin).toBeLessThan(s.step);
+      expect(s.niceMax - hi).toBeLessThan(s.step);
+    }
+  });
+
+  it("keeps the gridline count near the target", () => {
+    for (const [lo, hi] of [
+      [0, 210327],
+      [97000, 210327],
+      [-180000, 145000],
+      [0, 0.96],
+      [0, 4_200_000],
+    ]) {
+      const intervals = niceScale(lo, hi, 4).ticks.length - 1;
+      expect(intervals).toBeGreaterThanOrEqual(2);
+      expect(intervals).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("prints 2.5-multiple steps exactly, without float drift", () => {
+    const { ticks, step } = niceScale(0, 0.96, 4);
+    expect(step).toBe(0.25);
+    expect(ticks).toEqual([0, 0.25, 0.5, 0.75, 1]);
+  });
+
   it("handles a zero-only domain without NaN", () => {
     const { ticks, step } = niceScale(0, 0, 4);
     expect(step).toBeGreaterThan(0);
