@@ -2,17 +2,17 @@
 
 import { useState, type ReactNode } from "react";
 
+import { useElementWidth } from "@/hooks/useElementWidth";
 import { fmtCompact } from "@/lib/budget";
-import { extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
+import { DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight } from "@/lib/charts/frame";
+import { axisDigits, extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
 import { pointAriaLabel } from "@/lib/charts/point-label";
 import type { AxisFormat, LineGeometry, PointDetail } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
 import { ValueGridlines } from "./ValueGridlines";
 
-const W = 680;
-const H = 200;
-const PAD = { l: 52, r: 14, t: 14, b: 26 };
+const PAD = { r: 14, t: 14, b: 30 };
 
 /**
  * The shared frame every line chart draws into (#216 chunk 7, lifted out of
@@ -29,6 +29,10 @@ const PAD = { l: 52, r: 14, t: 14, b: 26 };
  * - **Interaction.** Only when `detail` is set: each slot gets a focusable hit
  *   band whose `aria-label` is `detail(i)`, and the tooltip sits above
  *   `anchor(i)` (the topmost value in that slot; `null` pins it to the top).
+ * - **Size.** It draws at its measured width (#236 chunk 3), one SVG unit per
+ *   CSS pixel, so axis text stays 12px on a phone; height, the value gutter and
+ *   how many x labels fit follow from that width (`lib/charts/frame`). Until
+ *   it's measured it draws at the default width, scaled, as before.
  * - **A11y.** The SVG is a labelled `role="img"`; the tooltip is `aria-hidden`
  *   because the hit bands and the caller's data table already carry its text.
  *   The reveal has no motion, so there is nothing for reduced motion to disable.
@@ -57,7 +61,7 @@ export function LinePlot({
   className?: string;
   /** Compact value format for the axis gutter. */
   formatAxis?: AxisFormat;
-  /** About how many x labels to show before thinning them. */
+  /** At most about how many x labels to show; fewer when the width can't fit them. */
   maxLabels?: number;
   /** What slot `i` says on hover/focus. Omit for a non-interactive chart. */
   detail?: (i: number) => PointDetail;
@@ -66,10 +70,8 @@ export function LinePlot({
   children: (geometry: LineGeometry, active: number | null) => ReactNode;
 }) {
   const [active, setActive] = useState<number | null>(null);
+  const [frameRef, measured] = useElementWidth<HTMLDivElement>();
   if (labels.length === 0 || values.length === 0) return null;
-
-  const innerW = W - PAD.l - PAD.r;
-  const innerH = H - PAD.t - PAD.b;
 
   const dataMin = values.reduce((m, v) => Math.min(m, v), values[0]);
   const dataMax = values.reduce((m, v) => Math.max(m, v), values[0]);
@@ -77,20 +79,27 @@ export function LinePlot({
   const hi = baseline === "zero" ? Math.max(0, dataMax) : dataMax;
   const { niceMin, niceMax, ticks } = niceScale(lo, hi, 4);
 
+  const W = measured ?? DEFAULT_PLOT_WIDTH;
+  const H = plotHeight(W);
+  const digits = axisDigits(ticks, formatAxis);
+  const padL = gutterWidth(ticks.map((t) => formatAxis(t, digits)));
+  const innerW = W - padL - PAD.r;
+  const innerH = H - PAD.t - PAD.b;
+
   const yScale = extentScale(niceMin, niceMax, innerH);
-  const x = spreadX(labels.length, innerW, PAD.l);
+  const x = spreadX(labels.length, innerW, padL);
   const geometry: LineGeometry = {
     xAt: x.at,
     yAt: (v) => PAD.t + yScale.y(v),
     floorY: PAD.t + yScale.y(niceMin),
     top: PAD.t,
     bottom: PAD.t + innerH,
-    left: PAD.l,
-    right: PAD.l + innerW,
+    left: padL,
+    right: padL + innerW,
   };
 
   const last = labels.length - 1;
-  const showLabel = labelStride(labels.length, maxLabels);
+  const showLabel = labelStride(labels.length, Math.min(maxLabels, labelBudget(innerW, labels)));
   // Half-gap on each side so a slot's hit band reaches its neighbours; a lone
   // slot owns the whole width.
   const gap = labels.length > 1 ? innerW / (labels.length - 1) : innerW;
@@ -98,16 +107,17 @@ export function LinePlot({
     i === 0 && last > 0 ? "start" : i === last && last > 0 ? "end" : "middle";
 
   return (
-    <div className="relative touch-manipulation">
+    <div ref={frameRef} className="relative touch-manipulation">
       <svg width="100%" viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label={ariaLabel}>
         <ValueGridlines
           ticks={ticks}
           left={geometry.left}
           right={geometry.right}
-          labelX={PAD.l - 8}
+          labelX={padL - 8}
           yAt={geometry.yAt}
           format={formatAxis}
           zeroTick={niceMin < 0 && niceMax > 0}
+          labelClassName="text-xs"
         />
 
         {/* Active guide, behind the marks. */}
@@ -128,9 +138,9 @@ export function LinePlot({
             <text
               key={label + i}
               x={geometry.xAt(i)}
-              y={H - 7}
+              y={H - 9}
               textAnchor={edgeAlign(i)}
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-xs"
             >
               {label}
             </text>

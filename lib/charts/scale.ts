@@ -209,6 +209,11 @@ export function labelStride(count: number, maxLabels: number): (i: number) => bo
   return (i) => i === 0 || i === last || (i % step === 0 && (step === 1 || last - i >= step));
 }
 
+/** A label's estimated rendered width: about 0.58em per character (Nunito digits and caps). */
+export function textWidth(label: string, fontPx: number): number {
+  return label.length * fontPx * 0.58;
+}
+
 /**
  * The x for a centered axis label so it stays inside `[0, viewWidth]`: the
  * label's width is estimated from its length (about 0.58em per character),
@@ -217,6 +222,6 @@ export function labelStride(count: number, maxLabels: number): (i: number) => bo
  * label under the last column ("Jun 2026") runs off the chart.
  */
 export function clampLabelX(center: number, label: string, viewWidth: number, fontPx = 10): number {
-  const half = (label.length * fontPx * 0.58) / 2;
+  const half = textWidth(label, fontPx) / 2;
   return Math.min(Math.max(center, half), viewWidth - half);
 }

@@ -21,6 +21,7 @@ export function ValueGridlines({
   yAt,
   format,
   zeroTick = false,
+  labelClassName = "text-[10px]",
 }: {
   ticks: number[];
   /** Gridline start x (plot left edge). */
@@ -34,6 +35,8 @@ export function ValueGridlines({
   format: AxisFormat;
   /** Dash the `0` rule to distinguish it when the domain crosses zero. */
   zeroTick?: boolean;
+  /** Label text size: frames drawn at true pixel size pass `text-xs`; viewBox-scaled ones keep the default. */
+  labelClassName?: string;
 }) {
   const digits = axisDigits(ticks, format);
   return (
@@ -55,7 +58,7 @@ export function ValueGridlines({
               x={labelX}
               y={y + 3}
               textAnchor="end"
-              className="fill-muted-foreground text-[10px] tabular-nums"
+              className={`fill-muted-foreground tabular-nums ${labelClassName}`}
             >
               {format(t, digits)}
             </text>
