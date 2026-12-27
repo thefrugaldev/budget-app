@@ -61,6 +61,7 @@ export function fmtCompact(amount: number, maximumFractionDigits = 1): string {
     style: "currency",
     currency: "USD",
     notation: "compact",
+    minimumFractionDigits: 0,
     maximumFractionDigits,
   });
 }
