@@ -26,6 +26,14 @@ export type ChartSeries = {
   dash?: string;
 };
 
+/**
+ * Formats a value-axis tick. `digits` is the most fraction digits the label may
+ * show: the gridlines pass the fewest that print every tick exactly (#236), so a
+ * $50K step on a $1.4M axis reads "$1.45M", not a second "$1.5M". A formatter
+ * whose labels are always exact can ignore it.
+ */
+export type AxisFormat = (value: number, digits: number) => string;
+
 /** One line of a multi-series line chart: one value per x slot (`null` = no value, the line breaks). */
 export type LineSeries = ChartSeries & { values: (number | null)[] };
 

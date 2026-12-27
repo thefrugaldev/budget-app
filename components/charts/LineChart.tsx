@@ -2,7 +2,7 @@
 
 import { fmtCompact } from "@/lib/budget";
 import { areaPath, linePath } from "@/lib/charts/path";
-import type { PointDetail } from "@/types/charts";
+import type { AxisFormat, PointDetail } from "@/types/charts";
 
 import { LinePlot } from "./LinePlot";
 
@@ -40,7 +40,7 @@ export function LineChart({
   /** Sets the line/area color via `currentColor`; a token text-* class. */
   className?: string;
   /** Compact value format for the axis gutter. */
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   /** When set, each vertex becomes an interactive point revealing this content. */
   formatPoint?: (point: LinePoint, index: number, points: LinePoint[]) => PointDetail;
 }) {

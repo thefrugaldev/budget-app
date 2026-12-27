@@ -9,8 +9,9 @@ import type { YearSavingsRate } from "@/types/trends";
 
 const SERIES: ChartSeries[] = [{ key: "rate", label: SAVINGS_RATE_LABEL, colorClass: "text-chart-2" }];
 
-/** Whole-percent axis ticks: 0.2 → "20%". */
-const percentAxis = (v: number) => `${Math.round(v * 100)}%`;
+/** Percent axis ticks: 0.2 → "20%", 0.025 → "2.5%" (digits from the gridlines). */
+const percentAxis = (v: number, digits: number) =>
+  `${(v * 100).toLocaleString("en-US", { maximumFractionDigits: digits })}%`;
 
 /**
  * Savings rate by year (#216 C10, story 24): saved ÷ gross income, the app's

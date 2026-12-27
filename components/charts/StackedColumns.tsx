@@ -2,7 +2,7 @@
 
 import { fmt } from "@/lib/budget";
 import { spanRect, stackSigned } from "@/lib/charts/columns";
-import type { ChartSeries, ColumnGroup, PointDetail } from "@/types/charts";
+import type { AxisFormat, ChartSeries, ColumnGroup, PointDetail } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
 
@@ -34,7 +34,7 @@ export function StackedColumns({
   showTotal?: boolean;
   /** Names the total in the default group detail. */
   totalLabel?: string;
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   formatValue?: (value: number) => string;
   formatGroup?: (group: ColumnGroup, index: number) => PointDetail;
 }) {

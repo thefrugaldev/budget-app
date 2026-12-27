@@ -1,3 +1,6 @@
+import { axisDigits } from "@/lib/charts/scale";
+import type { AxisFormat } from "@/types/charts";
+
 /**
  * The value-axis gridlines + labels shared by the line/area charts — extracted
  * from `LineChart` once the FIRE `ProjectionChart` became the second consumer,
@@ -27,10 +30,12 @@ export function ValueGridlines({
   /** Right-anchored x for the value label in the gutter. */
   labelX: number;
   yAt: (value: number) => number;
-  format: (value: number) => string;
+  /** Tick label; called with the fewest digits that keep every label exact. */
+  format: AxisFormat;
   /** Dash the `0` rule to distinguish it when the domain crosses zero. */
   zeroTick?: boolean;
 }) {
+  const digits = axisDigits(ticks, format);
   return (
     <>
       {ticks.map((t) => {
@@ -52,7 +57,7 @@ export function ValueGridlines({
               textAnchor="end"
               className="fill-muted-foreground text-[10px] tabular-nums"
             >
-              {format(t)}
+              {format(t, digits)}
             </text>
           </g>
         );

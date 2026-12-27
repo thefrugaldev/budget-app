@@ -176,6 +176,26 @@ export function niceScale(
 }
 
 /**
+ * The fewest fraction digits (0…`maxDigits`) at which `format` prints every
+ * tick exactly and distinctly (#236): a label is exact when one more digit
+ * wouldn't change it. A compact "$1.5M" with one digit hides a $1.45M tick, so
+ * a 50K-step axis needs two; a $500K-step axis needs none. Formatters that ignore
+ * `digits` are stable at 0. Pure, so the gridlines stay a dumb renderer.
+ */
+export function axisDigits(
+  ticks: number[],
+  format: (value: number, digits: number) => string,
+  maxDigits = 3,
+): number {
+  for (let d = 0; d < maxDigits; d++) {
+    const labels = ticks.map((t) => format(t, d));
+    const exact = ticks.every((t, i) => labels[i] === format(t, d + 1));
+    if (exact && new Set(labels).size === labels.length) return d;
+  }
+  return maxDigits;
+}
+
+/**
  * Which of `count` axis labels to draw so at most about `maxLabels` show: the
  * first, the last, and every `ceil(count / maxLabels)`th between. Keeps a long
  * monthly axis from crowding while its ends stay labelled. A stride label

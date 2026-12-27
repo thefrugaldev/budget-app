@@ -56,12 +56,12 @@ export function fmtExact(amount: number): string {
  * in the tooltip / data table instead. Keep the exact `fmt` for anywhere a
  * precise amount matters.
  */
-export function fmtCompact(amount: number): string {
+export function fmtCompact(amount: number, maximumFractionDigits = 1): string {
   return amount.toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
     notation: "compact",
-    maximumFractionDigits: 1,
+    maximumFractionDigits,
   });
 }
 

@@ -2,7 +2,7 @@
 
 import { fmt } from "@/lib/budget";
 import { direction, directionLabel, spanRect } from "@/lib/charts/columns";
-import type { PointDetail, SignedColumn } from "@/types/charts";
+import type { AxisFormat, PointDetail, SignedColumn } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
 
@@ -31,7 +31,7 @@ export function DivergingColumns({
   upClassName?: string;
   /** Token text-* class for losses. */
   downClassName?: string;
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   /** Formats the change's magnitude in the default detail. */
   formatValue?: (value: number) => string;
   formatColumn?: (column: SignedColumn, index: number) => PointDetail;

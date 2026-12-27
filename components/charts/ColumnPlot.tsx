@@ -6,7 +6,7 @@ import { fmtCompact } from "@/lib/budget";
 import { signedExtent } from "@/lib/charts/columns";
 import { bandScale, clampLabelX, extentScale, labelStride, niceScale } from "@/lib/charts/scale";
 import { pointAriaLabel } from "@/lib/charts/point-label";
-import type { ColumnGeometry, PointDetail } from "@/types/charts";
+import type { AxisFormat, ColumnGeometry, PointDetail } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
 import { ValueGridlines } from "./ValueGridlines";
@@ -51,7 +51,7 @@ export function ColumnPlot({
   /** What group `i` says on hover/focus: tooltip and `aria-label`. */
   detail: (i: number) => PointDetail;
   /** Compact value format for the axis gutter. */
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   children: (geometry: ColumnGeometry) => ReactNode;
 }) {
   const [active, setActive] = useState<number | null>(null);

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { fmtCompact } from "@/lib/budget";
 import { extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
 import { pointAriaLabel } from "@/lib/charts/point-label";
-import type { LineGeometry, PointDetail } from "@/types/charts";
+import type { AxisFormat, LineGeometry, PointDetail } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
 import { ValueGridlines } from "./ValueGridlines";
@@ -56,7 +56,7 @@ export function LinePlot({
   /** A token text-* class on the SVG; marks may draw in `currentColor`. */
   className?: string;
   /** Compact value format for the axis gutter. */
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   /** About how many x labels to show before thinning them. */
   maxLabels?: number;
   /** What slot `i` says on hover/focus. Omit for a non-interactive chart. */

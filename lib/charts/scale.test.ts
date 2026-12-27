@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { fmtCompact } from "@/lib/budget";
+
 import {
+  axisDigits,
   bandScale,
   clampLabelX,
   domainMax,
@@ -257,5 +260,32 @@ describe("clampLabelX", () => {
 
   it("pulls a label in from the left edge", () => {
     expect(clampLabelX(5, "Jun 2026", 680)).toBeCloseTo(23.2);
+  });
+});
+
+describe("axisDigits", () => {
+  const labels = (ticks: number[]) => ticks.map((t) => fmtCompact(t, axisDigits(ticks, fmtCompact)));
+
+  it("adds a digit when one would print two ticks the same", () => {
+    // The Net worth trajectory regression (#236): a 50K step on a $1.4M axis
+    // printed "$1.4M, $1.4M, $1.5M, $1.5M…" at one digit.
+    expect(labels([1_400_000, 1_450_000, 1_500_000, 1_550_000, 1_600_000, 1_650_000])).toEqual([
+      "$1.4M", "$1.45M", "$1.5M", "$1.55M", "$1.6M", "$1.65M",
+    ]);
+  });
+
+  it("uses no digits when every tick is round", () => {
+    expect(labels([0, 500_000, 1_000_000, 1_500_000, 2_000_000])).toEqual([
+      "$0", "$500K", "$1M", "$1.5M", "$2M",
+    ]);
+    expect(axisDigits([0, 50_000, 100_000], fmtCompact)).toBe(0);
+  });
+
+  it("is 0 for a formatter that ignores digits", () => {
+    expect(axisDigits([1, 2, 3], (v) => String(v))).toBe(0);
+  });
+
+  it("stops at the cap when nothing fits", () => {
+    expect(axisDigits([1, 1], () => "same")).toBe(3);
   });
 });
