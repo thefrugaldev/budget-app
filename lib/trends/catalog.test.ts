@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SAVINGS_SCOPE_NOTE, TRENDS_SECTIONS } from "./catalog";
+import { SAVINGS_RATE_ANOMALY_NOTE, SAVINGS_SCOPE_NOTE, TRENDS_SECTIONS } from "./catalog";
 
 describe("TRENDS_SECTIONS", () => {
   it("groups the page into Net worth, Spending and Saving, in that order", () => {
@@ -34,5 +34,23 @@ describe("savings scope footnote", () => {
   it("names the paycheck contributions it leaves out", () => {
     expect(SAVINGS_SCOPE_NOTE).toMatch(/take-home pay/);
     expect(SAVINGS_SCOPE_NOTE).toMatch(/401\(k\), HSA/);
+  });
+});
+
+describe("savings rate anomaly footnote", () => {
+  const charts = TRENDS_SECTIONS.flatMap((s) => s.charts);
+
+  it("follows the savings scope note on Savings rate by year, and nowhere else", () => {
+    const noted = charts.filter((c) => c.footnote?.includes(SAVINGS_RATE_ANOMALY_NOTE)).map((c) => c.id);
+    expect(noted).toEqual(["C10"]);
+    expect(charts.find((c) => c.id === "C10")?.footnote).toBe(
+      `${SAVINGS_SCOPE_NOTE} ${SAVINGS_RATE_ANOMALY_NOTE}`,
+    );
+  });
+
+  it("says from when, what was left out of income, and which way the rate is off", () => {
+    expect(SAVINGS_RATE_ANOMALY_NOTE).toMatch(/2022/);
+    expect(SAVINGS_RATE_ANOMALY_NOTE).toMatch(/bonuses and stock vests/);
+    expect(SAVINGS_RATE_ANOMALY_NOTE).toMatch(/higher/);
   });
 });

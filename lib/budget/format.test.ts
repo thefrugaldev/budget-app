@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fmt, fmtPct, fmtSigned, fmtSignedPct } from "./format";
+import { fmt, fmtPct, fmtSigned, fmtSignedPct, monthName } from "./format";
 
 describe("fmt", () => {
   it("shows whole dollars once the magnitude clears $100", () => {
@@ -60,5 +60,14 @@ describe("fmtPct", () => {
 
   it("reads a dash when there is nothing to divide by", () => {
     expect(fmtPct(null)).toBe("—");
+  });
+});
+
+describe("monthName", () => {
+  it("names every month of the year in order", () => {
+    expect(Array.from({ length: 12 }, (_, i) => monthName(i + 1))).toEqual([
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ]);
   });
 });

@@ -102,6 +102,13 @@ export function monthLabel(ym: string): string {
   });
 }
 
+const MONTH_NAME = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
+
+/** A month of the year's full name, 1–12: `3` → `"March"`. */
+export function monthName(month: number): string {
+  return MONTH_NAME.format(new Date(Date.UTC(2000, month - 1, 1)));
+}
+
 export function monthLabelShort(ym: string): string {
   const [y, m] = ym.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
