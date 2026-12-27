@@ -1,14 +1,12 @@
 "use client";
 
 import { useSearchParam } from "@/hooks/useSearchParam";
+import { monthName } from "@/lib/budget";
 import { parseMonthParam } from "@/lib/trends";
 
 import { ControlSelect } from "./ControlSelect";
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-].map((label, i) => ({ value: String(i + 1), label }));
+const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: monthName(i + 1) }));
 
 /**
  * Picks a month of the year for one chart, kept in the URL under `param`

@@ -9,6 +9,16 @@ export const SAVINGS_SCOPE_NOTE =
   "Savings count only money moved to savings from take-home pay. Contributions taken out of a paycheck, such as 401(k), HSA and employer matches, aren't included.";
 
 /**
+ * Why the savings rate jumps from 2022 (#236 story 45): money added to savings
+ * that was never recorded as income (bonuses and stock vests went straight to
+ * a savings category), so saved + spent exceeds recorded gross income and the
+ * rate reads too high. Static copy, not computed: remove it once that income
+ * is recorded.
+ */
+export const SAVINGS_RATE_ANOMALY_NOTE =
+  "From 2022, some money added to savings, such as bonuses and stock vests, wasn't recorded as income, so the rates for those years read higher than they really were.";
+
+/**
  * The Trends page layout (#216 chunk 7, story 3): three sections, each chart
  * with a plain title, the one-line question it answers, and how much history
  * it needs before it reads properly (story 6). Ids match the per-chart tracker
@@ -86,7 +96,7 @@ export const TRENDS_SECTIONS: readonly TrendsSectionSpec[] = [
         title: "Savings rate by year",
         description: "The share of gross income saved each year.",
         requirement: { source: "flows", unit: "years", ready: 2 },
-        footnote: SAVINGS_SCOPE_NOTE,
+        footnote: `${SAVINGS_SCOPE_NOTE} ${SAVINGS_RATE_ANOMALY_NOTE}`,
       },
     ],
   },
