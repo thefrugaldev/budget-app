@@ -2,7 +2,7 @@
 
 import { fmt, fmtCompact } from "@/lib/budget";
 import { gappedLinePath, seriesDash } from "@/lib/charts/path";
-import type { LineSeries, PointDetail } from "@/types/charts";
+import type { AxisFormat, LineSeries, PointDetail } from "@/types/charts";
 
 import { ChartLegend } from "./ChartLegend";
 import { LinePlot } from "./LinePlot";
@@ -39,7 +39,7 @@ export function MultiLineChart({
   /** Names the chart for screen readers. Required: never unlabeled. */
   ariaLabel: string;
   baseline?: "zero" | "fit";
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   /** Full value format for the default tooltip. */
   formatValue?: (value: number) => string;
   /** About how many x labels to show before thinning them. */

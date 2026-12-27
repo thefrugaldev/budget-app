@@ -2,7 +2,7 @@
 
 import { fmt } from "@/lib/budget";
 import { groupedBand, spanRect } from "@/lib/charts/columns";
-import type { ChartSeries, ColumnGroup, PointDetail } from "@/types/charts";
+import type { AxisFormat, ChartSeries, ColumnGroup, PointDetail } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
 
@@ -27,7 +27,7 @@ export function GroupedColumns({
   /** One entry per value slot, in the same order as each group's `values`. */
   series: ChartSeries[];
   ariaLabel: string;
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   /** Formats each value in the default group detail. */
   formatValue?: (value: number) => string;
   formatGroup?: (group: ColumnGroup, index: number) => PointDetail;

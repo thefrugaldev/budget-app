@@ -2,18 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 
+import { useElementWidth } from "@/hooks/useElementWidth";
 import { fmtCompact } from "@/lib/budget";
 import { signedExtent } from "@/lib/charts/columns";
-import { bandScale, clampLabelX, extentScale, labelStride, niceScale } from "@/lib/charts/scale";
+import { AXIS_FONT_PX, DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight } from "@/lib/charts/frame";
+import { axisDigits, bandScale, clampLabelX, extentScale, labelStride, niceScale } from "@/lib/charts/scale";
 import { pointAriaLabel } from "@/lib/charts/point-label";
-import type { ColumnGeometry, PointDetail } from "@/types/charts";
+import type { AxisFormat, ColumnGeometry, PointDetail } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
 import { ValueGridlines } from "./ValueGridlines";
 
-const W = 680;
-const H = 200;
-const PAD = { l: 52, r: 14, t: 14, b: 26 };
+const PAD = { r: 14, t: 14, b: 30 };
 
 /**
  * The shared frame every column chart draws into (#216 chunk 6): a signed
@@ -26,6 +26,10 @@ const PAD = { l: 52, r: 14, t: 14, b: 26 };
  * - **Domain.** `values` is every value the marks will reach (stack ends
  *   included); the axis always contains zero and is nice-rounded.
  * - **Tooltip.** Sits above `peaks[i]`, the value at the top of group `i`'s marks.
+ * - **Size.** It draws at its measured width (#236 chunk 3), one SVG unit per
+ *   CSS pixel, so axis text stays 12px on a phone; height, the value gutter and
+ *   how many x labels fit follow from that width (`lib/charts/frame`). Until
+ *   it's measured it draws at the default width, scaled, as before.
  * - **A11y.** The SVG is a labelled `role="img"`. Each group's full-height hit
  *   band is a focusable control whose `aria-label` is `detail(i)`, so keyboard
  *   and screen-reader users reach every value. Pair the chart with a
@@ -51,39 +55,45 @@ export function ColumnPlot({
   /** What group `i` says on hover/focus: tooltip and `aria-label`. */
   detail: (i: number) => PointDetail;
   /** Compact value format for the axis gutter. */
-  formatAxis?: (value: number) => string;
+  formatAxis?: AxisFormat;
   children: (geometry: ColumnGeometry) => ReactNode;
 }) {
   const [active, setActive] = useState<number | null>(null);
+  const [frameRef, measured] = useElementWidth<HTMLDivElement>();
   if (labels.length === 0) return null;
 
-  const innerW = W - PAD.l - PAD.r;
-  const innerH = H - PAD.t - PAD.b;
   const [lo, hi] = signedExtent(values);
   const { niceMin, niceMax, ticks } = niceScale(lo, hi, 4);
+  const W = measured ?? DEFAULT_PLOT_WIDTH;
+  const H = plotHeight(W);
+  const digits = axisDigits(ticks, formatAxis);
+  const padL = gutterWidth(ticks.map((t) => formatAxis(t, digits)));
+  const innerW = W - padL - PAD.r;
+  const innerH = H - PAD.t - PAD.b;
   const yScale = extentScale(niceMin, niceMax, innerH);
   const yAt = (v: number) => PAD.t + yScale.y(v);
-  const band = bandScale(labels.length, innerW, PAD.l);
+  const band = bandScale(labels.length, innerW, padL);
   const geometry: ColumnGeometry = {
     center: band.center,
     slot: band.slot,
     yAt,
-    left: PAD.l,
-    right: PAD.l + innerW,
+    left: padL,
+    right: padL + innerW,
   };
-  const showLabel = labelStride(labels.length, 8);
+  const showLabel = labelStride(labels.length, Math.min(8, labelBudget(innerW, labels, { edgeAnchored: false })));
   const last = labels.length - 1;
 
   return (
-    <div className="relative touch-manipulation">
+    <div ref={frameRef} className="relative touch-manipulation">
       <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}>
         <ValueGridlines
           ticks={ticks}
           left={geometry.left}
           right={geometry.right}
-          labelX={PAD.l - 8}
+          labelX={padL - 8}
           yAt={yAt}
           format={formatAxis}
+          labelClassName="text-xs"
         />
 
         {/* Active group highlight, behind the marks. */}
@@ -112,10 +122,10 @@ export function ColumnPlot({
           showLabel(i) ? (
             <text
               key={label + i}
-              x={clampLabelX(band.center(i), label, W)}
-              y={H - 7}
+              x={clampLabelX(band.center(i), label, W, AXIS_FONT_PX)}
+              y={H - 9}
               textAnchor="middle"
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-xs"
             >
               {label}
             </text>
