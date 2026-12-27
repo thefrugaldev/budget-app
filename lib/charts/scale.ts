@@ -86,20 +86,15 @@ export function extentScale(min: number, max: number, extentPx: number) {
   };
 }
 
-// Round `value` to a "nice" number (1/2/5 × 10ⁿ) — the human-friendly step sizes
-// axis gridlines land on. `round` snaps to the nearest nice number; otherwise it
-// rounds up so a computed range fully contains the data.
-function niceNumber(value: number, round: boolean): number {
-  if (value <= 0) return 0;
-  const exponent = Math.floor(Math.log10(value));
-  const fraction = value / 10 ** exponent;
-  let niceFraction: number;
-  if (round) {
-    niceFraction = fraction < 1.5 ? 1 : fraction < 3 ? 2 : fraction < 7 ? 5 : 10;
-  } else {
-    niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+/** The step multiples a "nice" axis may use, per power of ten. */
+const NICE_MULTIPLES = [1, 2, 2.5, 5] as const;
+
+/** Decimal places that print every multiple of `step` exactly (2.5 → 1, 0.25 → 2). */
+function stepDecimals(step: number): number {
+  for (let d = 0; d < 12; d++) {
+    if (Math.abs(Math.round(step * 10 ** d) - step * 10 ** d) < 1e-9) return d;
   }
-  return niceFraction * 10 ** exponent;
+  return 12;
 }
 
 /**
@@ -109,10 +104,18 @@ function niceNumber(value: number, round: boolean): number {
  * height onto — and, in fit-to-data mode, gives a padded domain that fills the
  * plot with the data's own range instead of flattening it against zero.
  *
- * `tickCount` is a target, not a guarantee (the nice-rounding decides the real
- * step). A degenerate `min === max` domain is widened to a band around the value
- * so a flat series still yields sane, non-duplicate ticks rather than dividing by
- * zero. Pure — no rendering — so it unit-tests like the other scale helpers.
+ * The step is a 1 / 2 / 2.5 / 5 × 10ⁿ multiple, chosen from the raw range
+ * (#236 chunk 2): of the steps giving between one fewer and two more intervals
+ * than `tickCount` asks for, it keeps the one whose bounds hug the data most
+ * tightly, so the axis ends near the data instead of nearly doubling it
+ * (0–210K now gets a 0–250K axis, not 0–400K). Ties go to the interval count
+ * nearest the target, then to the finer step. Bounds are multiples of the
+ * step, so a domain spanning zero always has a zero gridline.
+ *
+ * `tickCount` is a target, not a guarantee. A degenerate `min === max` domain is
+ * widened to a band around the value so a flat series still yields sane,
+ * non-duplicate ticks rather than dividing by zero. Pure — no rendering — so it
+ * unit-tests like the other scale helpers.
  */
 export function niceScale(
   min: number,
@@ -125,17 +128,51 @@ export function niceScale(
     min -= pad;
     max += pad;
   }
-  const targetSteps = Math.max(1, tickCount - 1);
-  const range = niceNumber(max - min, false);
-  const step = niceNumber(range / targetSteps, true) || 1;
-  const niceMin = Math.floor(min / step) * step;
-  const niceMax = Math.ceil(max / step) * step;
-  const ticks: number[] = [];
-  // Half-step slack absorbs float drift so the top tick isn't dropped.
-  for (let v = niceMin; v <= niceMax + step * 0.5; v += step) {
-    ticks.push(Math.round(v * 100) / 100);
+  const target = Math.max(1, tickCount - 1);
+  const fewest = Math.max(1, target - 1);
+  const most = target + 2;
+  const exponent = Math.floor(Math.log10((max - min) / target));
+
+  type Candidate = { step: number; lo: number; hi: number; intervals: number };
+  let best: Candidate | null = null;
+  let fallback: Candidate | null = null;
+  const better = (a: Candidate, b: Candidate | null) => {
+    if (!b) return true;
+    const spanA = a.hi - a.lo;
+    const spanB = b.hi - b.lo;
+    if (Math.abs(spanA - spanB) > 1e-9 * Math.max(1, spanB)) return spanA < spanB;
+    const offA = Math.abs(a.intervals - target);
+    const offB = Math.abs(b.intervals - target);
+    return offA !== offB ? offA < offB : a.step < b.step;
+  };
+
+  for (let e = exponent - 1; e <= exponent + 1; e++) {
+    for (const m of NICE_MULTIPLES) {
+      const step = m * 10 ** e;
+      const lo = Math.floor(min / step + 1e-9) * step;
+      const hi = Math.ceil(max / step - 1e-9) * step;
+      const intervals = Math.round((hi - lo) / step);
+      const c: Candidate = { step, lo, hi, intervals };
+      if (intervals >= fewest && intervals <= most) {
+        if (better(c, best)) best = c;
+      } else if (
+        !fallback ||
+        Math.abs(intervals - target) < Math.abs(fallback.intervals - target)
+      ) {
+        fallback = c;
+      }
+    }
   }
-  return { niceMin, niceMax, ticks, step };
+  const chosen = (best ?? fallback) as Candidate;
+  const { step, intervals } = chosen;
+  const decimals = stepDecimals(step);
+  const round = (v: number) => {
+    const r = Number(v.toFixed(decimals));
+    return r === 0 ? 0 : r; // no "-0" tick
+  };
+  const niceMin = round(chosen.lo);
+  const ticks = Array.from({ length: intervals + 1 }, (_, i) => round(niceMin + i * step));
+  return { niceMin, niceMax: ticks[ticks.length - 1], ticks, step };
 }
 
 /**
