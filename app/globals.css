@@ -95,7 +95,9 @@
   --chart-2: #48895c;
   --chart-3: #a8443f;
   --chart-4: #9a7b3f;
-  --chart-5: #6f5a34;
+  /* Storm slate: market and other growth (#252). The palette's one cool tone,
+     kept for the one thing the household doesn't control. 5.4:1 on --card. */
+  --chart-5: #4a6d8c;
   /* Plum: spending on Trends (#236 chunk 8), so green and red stay free for
      up and down. 5.3:1 on --card. */
   --chart-6: #7a5a8e;
@@ -140,9 +142,9 @@
   --chart-2: #86b590;
   --chart-3: #db7d75;
   --chart-4: #cba965;
-  /* Deepened from #a8905a (#236 chunk 8) so market growth separates from the
-     gold of "what you saved" in the same stacked column; 4:1 on --card. */
-  --chart-5: #94764a;
+  /* Storm slate: market and other growth (#252), replacing a brown that read
+     as a darker shade of saved gold in the same column. 6.2:1 on --card. */
+  --chart-5: #8aa0b5;
   --chart-6: #b89ccb;
   --signal-good: #86b590;
   --signal-good-foreground: #8fbf9b;
