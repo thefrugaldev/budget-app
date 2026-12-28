@@ -98,7 +98,7 @@ export default async function TrendsPage() {
               title={chart.title}
               description={chart.description}
               availability={chartAvailability(coverage, chart.requirement)}
-              controls={controlsFor(chart.id, coverage, series, flows)}
+              controls={controlsFor(chart.id, chart.title, coverage, series, flows)}
               footnote={chart.footnote}
             >
               {chartFor(chart.id, series, flows, rates)}
@@ -173,6 +173,7 @@ function chartFor(
  */
 function controlsFor(
   id: string,
+  title: string,
   coverage: TrendsCoverage,
   series: NetWorthPoint[],
   monthly: MonthlyTrendPoint[],
@@ -182,6 +183,7 @@ function controlsFor(
   if (id === "C1" && netWorth) {
     controls = (
       <RangeControl
+        chart={title}
         param={TRENDS_PARAMS.netWorthRange}
         options={rangeOptions(series)}
         defaultRange={NET_WORTH_DEFAULT_RANGE}
@@ -190,6 +192,7 @@ function controlsFor(
   } else if (id === "C9" && flows) {
     controls = (
       <RangeControl
+        chart={title}
         param={TRENDS_PARAMS.rollingRange}
         options={rangeOptions(rollingFlows(monthly))}
         defaultRange={ROLLING_DEFAULT_RANGE}
