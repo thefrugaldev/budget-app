@@ -3,6 +3,7 @@
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { ChartLegend } from "@/components/charts/ChartLegend";
 import { StackedColumns } from "@/components/charts/StackedColumns";
+import { TRENDS_COLORS } from "@/components/trends/trends-colors";
 import { useSearchParam } from "@/hooks/useSearchParam";
 import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmtSigned } from "@/lib/budget";
@@ -28,12 +29,12 @@ import type { ChartSeries } from "@/types/charts";
 import type { NetWorthPoint } from "@/types/net-worth";
 
 const SERIES: ChartSeries[] = [
-  { key: "saved", label: SAVED_LABEL, colorClass: "text-chart-2" },
-  { key: "market", label: MARKET_LABEL, colorClass: "text-chart-1" },
+  { key: "saved", label: SAVED_LABEL, colorClass: TRENDS_COLORS.saved },
+  { key: "market", label: MARKET_LABEL, colorClass: TRENDS_COLORS.market },
 ];
 
 /** The rule across each column that marks its net change. */
-const CHANGE_SERIES: ChartSeries = { key: "change", label: CHANGE_LABEL, colorClass: "text-foreground" };
+const CHANGE_SERIES: ChartSeries = { key: "change", label: CHANGE_LABEL, colorClass: TRENDS_COLORS.netWorth };
 
 /**
  * Where net-worth growth came from (#216 C4, C5; stories 16, 17): each

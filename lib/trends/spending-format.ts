@@ -89,22 +89,21 @@ function moreOrLessSentence(current: number, prior: number, label: string): stri
   return words === "the same" ? `, the same as ${label}.` : `, ${words} than ${label}.`;
 }
 
-/** Series colors, newest year first: the year in progress leads in the primary chart color. */
-const YEAR_COLORS = ["text-chart-1", "text-chart-2", "text-chart-3"];
-
 /**
  * One line per year for the month-by-month charts (C7, C8), newest first so
  * the year in progress is the solid, primary line and leads the legend.
- * `MultiLineChart` gives each line its own dash pattern in this order, so
- * years differ by shape, not color alone. The year in progress (`currentYm`)
+ * `tones` colours them in that order (the page's colour map decides them,
+ * #236 chunk 8); past its end, the last tone repeats. `MultiLineChart` gives
+ * each line its own dash pattern in this order, so years differ by shape, not
+ * color alone. The year in progress (`currentYm`)
  * is flagged, so its last month, the one in progress, draws as "so far"
  * (#236 chunk 7).
  */
-export function yearLines(rows: YearMonthSeries[], currentYm?: string): LineSeries[] {
+export function yearLines(rows: YearMonthSeries[], tones: readonly string[], currentYm?: string): LineSeries[] {
   return [...rows].reverse().map((r, i) => ({
     key: String(r.year),
     label: String(r.year),
-    colorClass: YEAR_COLORS[i % YEAR_COLORS.length],
+    colorClass: tones[Math.min(i, tones.length - 1)] ?? "",
     values: r.values,
     inProgress: currentYm !== undefined && isYearInProgress(r.year, currentYm),
   }));

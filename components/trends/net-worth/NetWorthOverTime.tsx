@@ -1,6 +1,7 @@
 "use client";
 
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
+import { TRENDS_COLORS } from "@/components/trends/trends-colors";
 import { LineChart } from "@/components/charts/LineChart";
 import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
@@ -51,6 +52,7 @@ export function NetWorthOverTime({ series, currentYm }: { series: NetWorthPoint[
         }))}
         baseline="fit"
         area
+        className={TRENDS_COLORS.netWorth}
         ariaLabel={`Net worth by month. ${summary}`}
         formatPoint={(_, i) =>
           netWorthPointDetail(series[offset + i], series[offset + i - 1], isMonthInProgress(shown[i].ym, currentYm))

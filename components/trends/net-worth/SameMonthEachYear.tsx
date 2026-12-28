@@ -2,6 +2,7 @@
 
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { GroupedColumns } from "@/components/charts/GroupedColumns";
+import { TRENDS_COLORS } from "@/components/trends/trends-colors";
 import { useSameMonthView } from "@/hooks/useSameMonthView";
 import { fmt, monthLabel } from "@/lib/budget";
 import {
@@ -13,7 +14,7 @@ import {
 } from "@/lib/trends";
 import type { NetWorthPoint } from "@/types/net-worth";
 
-const SERIES = [{ key: "net", label: "Net worth", colorClass: "text-chart-1" }];
+const SERIES = [{ key: "net", label: "Net worth", colorClass: TRENDS_COLORS.netWorth }];
 
 /**
  * Net worth in one month of the year against that month in earlier years

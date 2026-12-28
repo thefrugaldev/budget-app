@@ -3,6 +3,7 @@
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { ChartLegend } from "@/components/charts/ChartLegend";
 import { DivergingColumns } from "@/components/charts/DivergingColumns";
+import { TRENDS_COLORS } from "@/components/trends/trends-colors";
 import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { direction, directionLabel } from "@/lib/charts/columns";
@@ -20,8 +21,8 @@ import {
 import type { NetWorthChange } from "@/types/trends";
 import type { NetWorthPoint } from "@/types/net-worth";
 
-const UP = "text-chart-2";
-const DOWN = "text-chart-3";
+const UP = TRENDS_COLORS.up;
+const DOWN = TRENDS_COLORS.down;
 
 /** "Up $1,200", "Down $300" or "No change": direction in words. */
 function changeWords(change: number): string {
