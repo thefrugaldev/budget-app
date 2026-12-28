@@ -5,6 +5,7 @@ import { ChartLegend } from "@/components/charts/ChartLegend";
 import { DivergingColumns } from "@/components/charts/DivergingColumns";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { direction, directionLabel } from "@/lib/charts/columns";
+import { yearTicks } from "@/lib/charts/year-ticks";
 import { monthlyNetWorthChange } from "@/lib/trends";
 import type { NetWorthChange } from "@/types/trends";
 import type { NetWorthPoint } from "@/types/net-worth";
@@ -43,6 +44,7 @@ export function MonthlyNetWorthChange({ series }: { series: NetWorthPoint[] }) {
         ariaLabel={`Monthly change in net worth. ${summary}`}
         upClassName={UP}
         downClassName={DOWN}
+        xTicks={yearTicks(changes.map((c) => c.ym))}
         formatColumn={(_, i) => ({
           title: monthLabel(changes[i].ym),
           detail: `${changeWords(changes[i].change)}\nNet worth ${fmt(changes[i].net)}`,

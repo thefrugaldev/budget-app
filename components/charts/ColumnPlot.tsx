@@ -7,8 +7,9 @@ import { fmtCompact } from "@/lib/budget";
 import { signedExtent } from "@/lib/charts/columns";
 import { AXIS_FONT_PX, DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight } from "@/lib/charts/frame";
 import { axisDigits, bandScale, clampLabelX, extentScale, labelStride, niceScale } from "@/lib/charts/scale";
+import { fitTicks } from "@/lib/charts/year-ticks";
 import { pointAriaLabel } from "@/lib/charts/point-label";
-import type { AxisFormat, ColumnGeometry, PointDetail } from "@/types/charts";
+import type { AxisFormat, ColumnGeometry, PointDetail, XTick } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
 import { ValueGridlines } from "./ValueGridlines";
@@ -30,6 +31,9 @@ const PAD = { r: 14, t: 14, b: 30 };
  *   CSS pixel, so axis text stays 12px on a phone; height, the value gutter and
  *   how many x labels fit follow from that width (`lib/charts/frame`). Until
  *   it's measured it draws at the default width, scaled, as before.
+ * - **X labels.** By default a stride of the groups' own `labels`. A caller
+ *   whose groups are months over several years passes `xTicks` (`yearTicks`,
+ *   #236 chunk 4) instead, thinned and placed by `fitTicks` under each column.
  * - **A11y.** The SVG is a labelled `role="img"`. Each group's full-height hit
  *   band is a focusable control whose `aria-label` is `detail(i)`, so keyboard
  *   and screen-reader users reach every value. Pair the chart with a
@@ -42,6 +46,7 @@ export function ColumnPlot({
   ariaLabel,
   detail,
   formatAxis = fmtCompact,
+  xTicks,
   children,
 }: {
   /** One x label per group, left to right. */
@@ -56,6 +61,8 @@ export function ColumnPlot({
   detail: (i: number) => PointDetail;
   /** Compact value format for the axis gutter. */
   formatAxis?: AxisFormat;
+  /** Candidate labels to draw instead of striding over `labels` (e.g. `yearTicks`). Empty or omitted: stride. */
+  xTicks?: XTick[];
   children: (geometry: ColumnGeometry) => ReactNode;
 }) {
   const [active, setActive] = useState<number | null>(null);
@@ -118,19 +125,31 @@ export function ColumnPlot({
           className="stroke-muted-foreground/60"
         />
 
-        {labels.map((label, i) =>
-          showLabel(i) ? (
-            <text
-              key={label + i}
-              x={clampLabelX(band.center(i), label, W, AXIS_FONT_PX)}
-              y={H - 9}
-              textAnchor="middle"
-              className="fill-muted-foreground text-xs"
-            >
-              {label}
-            </text>
-          ) : null,
-        )}
+        {xTicks && xTicks.length > 0
+          ? fitTicks(xTicks, band.center, W).map((t) => (
+              <text
+                key={"tick" + t.index}
+                x={t.x}
+                y={H - 9}
+                textAnchor="middle"
+                className="fill-muted-foreground text-xs"
+              >
+                {t.label}
+              </text>
+            ))
+          : labels.map((label, i) =>
+              showLabel(i) ? (
+                <text
+                  key={label + i}
+                  x={clampLabelX(band.center(i), label, W, AXIS_FONT_PX)}
+                  y={H - 9}
+                  textAnchor="middle"
+                  className="fill-muted-foreground text-xs"
+                >
+                  {label}
+                </text>
+              ) : null,
+            )}
 
         {labels.map((label, i) => {
           const d = detail(i);

@@ -7,7 +7,8 @@ import { fmtCompact } from "@/lib/budget";
 import { DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight } from "@/lib/charts/frame";
 import { axisDigits, extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
 import { pointAriaLabel } from "@/lib/charts/point-label";
-import type { AxisFormat, LineGeometry, PointDetail } from "@/types/charts";
+import { fitTicks } from "@/lib/charts/year-ticks";
+import type { AxisFormat, LineGeometry, PointDetail, XTick } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
 import { ValueGridlines } from "./ValueGridlines";
@@ -33,6 +34,9 @@ const PAD = { r: 14, t: 14, b: 30 };
  *   CSS pixel, so axis text stays 12px on a phone; height, the value gutter and
  *   how many x labels fit follow from that width (`lib/charts/frame`). Until
  *   it's measured it draws at the default width, scaled, as before.
+ * - **X labels.** By default a stride of the slots' own `labels`. A caller
+ *   whose axis spans several years passes `xTicks` (`yearTicks`, #236 chunk 4)
+ *   instead: each is thinned and placed by `fitTicks`, centered on its slot.
  * - **A11y.** The SVG is a labelled `role="img"`; the tooltip is `aria-hidden`
  *   because the hit bands and the caller's data table already carry its text.
  *   The reveal has no motion, so there is nothing for reduced motion to disable.
@@ -45,6 +49,7 @@ export function LinePlot({
   className,
   formatAxis = fmtCompact,
   maxLabels = 7,
+  xTicks,
   detail,
   anchor,
   children,
@@ -63,6 +68,8 @@ export function LinePlot({
   formatAxis?: AxisFormat;
   /** At most about how many x labels to show; fewer when the width can't fit them. */
   maxLabels?: number;
+  /** Candidate labels to draw instead of striding over `labels` (e.g. `yearTicks`). Empty or omitted: stride. */
+  xTicks?: XTick[];
   /** What slot `i` says on hover/focus. Omit for a non-interactive chart. */
   detail?: (i: number) => PointDetail;
   /** The value the tooltip for slot `i` sits above. */
@@ -133,19 +140,31 @@ export function LinePlot({
 
         {children(geometry, active)}
 
-        {labels.map((label, i) =>
-          showLabel(i) ? (
-            <text
-              key={label + i}
-              x={geometry.xAt(i)}
-              y={H - 9}
-              textAnchor={edgeAlign(i)}
-              className="fill-muted-foreground text-xs"
-            >
-              {label}
-            </text>
-          ) : null,
-        )}
+        {xTicks && xTicks.length > 0
+          ? fitTicks(xTicks, geometry.xAt, W).map((t) => (
+              <text
+                key={"tick" + t.index}
+                x={t.x}
+                y={H - 9}
+                textAnchor="middle"
+                className="fill-muted-foreground text-xs"
+              >
+                {t.label}
+              </text>
+            ))
+          : labels.map((label, i) =>
+              showLabel(i) ? (
+                <text
+                  key={label + i}
+                  x={geometry.xAt(i)}
+                  y={H - 9}
+                  textAnchor={edgeAlign(i)}
+                  className="fill-muted-foreground text-xs"
+                >
+                  {label}
+                </text>
+              ) : null,
+            )}
 
         {detail &&
           labels.map((label, i) => {

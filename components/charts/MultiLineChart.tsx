@@ -2,7 +2,7 @@
 
 import { fmt, fmtCompact } from "@/lib/budget";
 import { gappedLinePath, seriesDash } from "@/lib/charts/path";
-import type { AxisFormat, LineSeries, PointDetail } from "@/types/charts";
+import type { AxisFormat, LineSeries, PointDetail, XTick } from "@/types/charts";
 
 import { ChartLegend } from "./ChartLegend";
 import { LinePlot } from "./LinePlot";
@@ -30,6 +30,7 @@ export function MultiLineChart({
   formatAxis = fmtCompact,
   formatValue = fmt,
   maxLabels,
+  xTicks,
   detail,
 }: {
   /** One x label per slot, left to right. */
@@ -44,6 +45,8 @@ export function MultiLineChart({
   formatValue?: (value: number) => string;
   /** About how many x labels to show before thinning them. */
   maxLabels?: number;
+  /** Year labels for a multi-year month axis (`yearTicks`); omit to stride over the labels. */
+  xTicks?: XTick[];
   /** What slot `i` says on hover/focus. Defaults to every series' value. */
   detail?: (i: number) => PointDetail;
 }) {
@@ -72,6 +75,7 @@ export function MultiLineChart({
         baseline={baseline}
         formatAxis={formatAxis}
         maxLabels={maxLabels}
+        xTicks={xTicks}
         detail={detail ?? defaultDetail}
         anchor={anchor}
       >

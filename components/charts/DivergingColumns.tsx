@@ -2,7 +2,7 @@
 
 import { fmt } from "@/lib/budget";
 import { direction, directionLabel, spanRect } from "@/lib/charts/columns";
-import type { AxisFormat, PointDetail, SignedColumn } from "@/types/charts";
+import type { AxisFormat, PointDetail, SignedColumn, XTick } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
 
@@ -24,6 +24,7 @@ export function DivergingColumns({
   formatAxis,
   formatValue = fmt,
   formatColumn,
+  xTicks,
 }: {
   data: SignedColumn[];
   ariaLabel: string;
@@ -35,6 +36,8 @@ export function DivergingColumns({
   /** Formats the change's magnitude in the default detail. */
   formatValue?: (value: number) => string;
   formatColumn?: (column: SignedColumn, index: number) => PointDetail;
+  /** Year labels for a multi-year month axis (`yearTicks`); omit to stride over the labels. */
+  xTicks?: XTick[];
 }) {
   const detail = (i: number): PointDetail => {
     const c = data[i];
@@ -54,6 +57,7 @@ export function DivergingColumns({
       ariaLabel={ariaLabel}
       detail={detail}
       formatAxis={formatAxis}
+      xTicks={xTicks}
     >
       {(geo) => {
         const width = Math.max(2, geo.slot * 0.7);

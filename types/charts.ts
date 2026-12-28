@@ -76,3 +76,12 @@ export type LineGeometry = {
   left: number;
   right: number;
 };
+
+/**
+ * A candidate x-axis label at slot `index`, for a frame's `xTicks`: the frame
+ * thins and places these instead of striding over every slot's own label.
+ */
+export type XTick = { index: number; label: string };
+
+/** An `XTick` the frame will draw, centered at `x` (viewBox units). */
+export type PlacedTick = XTick & { x: number };

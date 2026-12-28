@@ -3,6 +3,7 @@
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { LineChart } from "@/components/charts/LineChart";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
+import { yearTicks } from "@/lib/charts/year-ticks";
 import { netWorthPointDetail } from "@/lib/net-worth/point-detail";
 import type { NetWorthPoint } from "@/types/net-worth";
 
@@ -29,6 +30,7 @@ export function NetWorthOverTime({ series }: { series: NetWorthPoint[] }) {
         area
         ariaLabel={`Net worth by month. ${summary}`}
         formatPoint={(_, i) => netWorthPointDetail(series[i], series[i - 1])}
+        xTicks={yearTicks(series.map((p) => p.ym))}
       />
       <ChartDataTable
         caption="Net worth by month"

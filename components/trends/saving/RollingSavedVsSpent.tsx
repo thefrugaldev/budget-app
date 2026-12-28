@@ -3,6 +3,7 @@
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { MultiLineChart } from "@/components/charts/MultiLineChart";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
+import { yearTicks } from "@/lib/charts/year-ticks";
 import {
   ROLLING_SAVED_LABEL,
   ROLLING_SPENT_LABEL,
@@ -35,6 +36,7 @@ export function RollingSavedVsSpent({ flows }: { flows: MonthlyTrendPoint[] }) {
         ]}
         ariaLabel={`Savings and expenses, rolling 12-month totals. ${summary}`}
         maxLabels={6}
+        xTicks={yearTicks(points.map((p) => p.ym))}
         detail={(i) => rollingFlowsDetail(points[i])}
       />
       <ChartDataTable
