@@ -142,3 +142,9 @@ export type TrendsSectionSpec = {
   title: string;
   charts: TrendsChartSpec[];
 };
+
+/**
+ * How far back a month-by-month Trends chart reaches (#236): the trailing 1, 3
+ * or 5 years to the newest month with data, or the whole recorded history.
+ */
+export type TrendsRange = "1y" | "3y" | "5y" | "all";
