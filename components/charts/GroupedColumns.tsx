@@ -28,7 +28,9 @@ import { REFERENCE_HALO_WIDTH, REFERENCE_WIDTH } from "./reference-mark";
  * its columns at that level, in `referenceClassName` over a card-coloured halo
  * (#236 chunk 9); name it in the legend with a `legendMark: "line"` entry.
  *
- * A `muted` group draws faint, so the others stand out (#236 chunk 13). With
+ * A `muted` group draws faint, so the others stand out (#236 chunk 13):
+ * fainter than an in-progress column's light fill, so a highlighted group
+ * that is also "so far" still reads as the one that isn't muted. With
  * `formatLabel`, each column carries its value just outside its end (above a
  * positive one, below a negative one) when every column is wide enough for
  * its label (`columnLabelsFit`); otherwise the tooltip and table carry them.
@@ -106,7 +108,7 @@ export function GroupedColumns({
                   width={band.barWidth}
                   height={r.height}
                   rx={2}
-                  className={g.muted ? "fill-current opacity-35" : "fill-current"}
+                  className={g.muted ? "fill-current opacity-15" : "fill-current"}
                   {...(g.inProgress ? IN_PROGRESS_COLUMN : {})}
                 />
                 {labelled && formatLabel && (
