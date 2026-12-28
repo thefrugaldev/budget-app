@@ -2,6 +2,7 @@
 
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { MultiLineChart } from "@/components/charts/MultiLineChart";
+import { TRENDS_COLORS } from "@/components/trends/trends-colors";
 import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { yearTicks } from "@/lib/charts/year-ticks";
@@ -48,8 +49,8 @@ export function RollingSavedVsSpent({ flows, currentYm }: { flows: MonthlyTrendP
       <MultiLineChart
         labels={points.map((p) => monthShortYear(p.ym))}
         series={[
-          { key: "saved", label: ROLLING_SAVED_LABEL, colorClass: "text-chart-2", values: points.map((p) => p.saved), inProgress: lastInProgress },
-          { key: "spent", label: ROLLING_SPENT_LABEL, colorClass: "text-chart-1", values: points.map((p) => p.spent), inProgress: lastInProgress },
+          { key: "saved", label: ROLLING_SAVED_LABEL, colorClass: TRENDS_COLORS.saved, values: points.map((p) => p.saved), inProgress: lastInProgress },
+          { key: "spent", label: ROLLING_SPENT_LABEL, colorClass: TRENDS_COLORS.spent, values: points.map((p) => p.spent), inProgress: lastInProgress },
         ]}
         ariaLabel={`Savings and expenses, rolling 12-month totals. ${summary}`}
         maxLabels={6}

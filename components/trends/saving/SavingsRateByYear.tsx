@@ -2,12 +2,13 @@
 
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { GroupedColumns } from "@/components/charts/GroupedColumns";
+import { TRENDS_COLORS } from "@/components/trends/trends-colors";
 import { fmt, fmtPct } from "@/lib/budget";
 import { SAVINGS_RATE_LABEL, isYearInProgress, savingsRateDetail, savingsRateSummary, soFar } from "@/lib/trends";
 import type { ChartSeries } from "@/types/charts";
 import type { YearSavingsRate } from "@/types/trends";
 
-const SERIES: ChartSeries[] = [{ key: "rate", label: SAVINGS_RATE_LABEL, colorClass: "text-chart-2" }];
+const SERIES: ChartSeries[] = [{ key: "rate", label: SAVINGS_RATE_LABEL, colorClass: TRENDS_COLORS.saved }];
 
 /** Percent axis ticks: 0.2 → "20%", 0.025 → "2.5%" (digits from the gridlines). */
 const percentAxis = (v: number, digits: number) =>

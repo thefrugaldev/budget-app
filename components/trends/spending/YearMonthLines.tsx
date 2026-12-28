@@ -2,6 +2,7 @@
 
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { MultiLineChart } from "@/components/charts/MultiLineChart";
+import { TRENDS_COLORS, yearTones } from "@/components/trends/trends-colors";
 import { MONTH_AXIS_LABELS, yearLines, yearMonthDetail, yearMonthValue } from "@/lib/trends";
 import type { YearMonthSeries } from "@/types/trends";
 
@@ -12,7 +13,8 @@ import type { YearMonthSeries } from "@/types/trends";
  * or focus names the month and every year's value; and an sr-only table gives
  * the same figures by month. The month in progress ends the newest line with
  * a dashed segment and a hollow marker, and says "so far" in the tooltip and
- * table (#236 chunk 7).
+ * table (#236 chunk 7). The newest year is drawn in the spending tone and
+ * earlier years in fading neutral tints (#236 chunk 8).
  */
 export function YearMonthLines({
   rows,
@@ -29,7 +31,7 @@ export function YearMonthLines({
   currentYm: string;
 }) {
   if (rows.length === 0) return null;
-  const lines = yearLines(rows, currentYm);
+  const lines = yearLines(rows, yearTones(TRENDS_COLORS.spent, rows.length), currentYm);
 
   return (
     <>

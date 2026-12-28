@@ -24,6 +24,7 @@
   --text-display: 1.875rem;
   --text-display--line-height: 1.1;
   --text-display--letter-spacing: -0.02em;
+  --color-chart-6: var(--chart-6);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -93,6 +94,9 @@
   --chart-3: #a8443f;
   --chart-4: #9a7b3f;
   --chart-5: #6f5a34;
+  /* Plum: spending on Trends (#236 chunk 8), so green and red stay free for
+     up and down. 5.3:1 on --card. */
+  --chart-6: #7a5a8e;
   --signal-good: #48895c;
   --signal-good-foreground: #2f5b3f;
   --signal-warn: #a9791f;
@@ -134,7 +138,10 @@
   --chart-2: #86b590;
   --chart-3: #db7d75;
   --chart-4: #cba965;
-  --chart-5: #a8905a;
+  /* Deepened from #a8905a (#236 chunk 8) so market growth separates from the
+     gold of "what you saved" in the same stacked column; 4:1 on --card. */
+  --chart-5: #94764a;
+  --chart-6: #b89ccb;
   --signal-good: #86b590;
   --signal-good-foreground: #8fbf9b;
   --signal-warn: #d3a552;

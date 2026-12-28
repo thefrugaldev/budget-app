@@ -3,6 +3,7 @@
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { ChartLegend } from "@/components/charts/ChartLegend";
 import { GroupedColumns } from "@/components/charts/GroupedColumns";
+import { TRENDS_COLORS } from "@/components/trends/trends-colors";
 import { useSearchParam } from "@/hooks/useSearchParam";
 import { fmt, fmtCompact } from "@/lib/budget";
 import {
@@ -39,8 +40,8 @@ export function ExpensesPerYear({ flows, currentYm }: { flows: MonthlyTrendPoint
   const summary = expensesByYearSummary(rows, through, lastYm);
   const throughLabel = throughSeriesLabel(through);
   const series: ChartSeries[] = [
-    { key: "full", label: FULL_YEAR_LABEL, colorClass: "text-chart-2" },
-    { key: "through", label: throughLabel, colorClass: "text-chart-1" },
+    { key: "full", label: FULL_YEAR_LABEL, colorClass: TRENDS_COLORS.spent },
+    { key: "through", label: throughLabel, colorClass: TRENDS_COLORS.secondary },
   ];
 
   return (

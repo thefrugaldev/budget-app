@@ -91,11 +91,16 @@ describe("expensesByYearSummary", () => {
 });
 
 describe("yearLines", () => {
-  it("lists years newest first, the year in progress in the primary color", () => {
-    const lines = yearLines([months(2024, [1]), months(2025, [2]), months(2026, [3])]);
+  it("lists years newest first, coloured by the tones in that order", () => {
+    const lines = yearLines([months(2024, [1]), months(2025, [2]), months(2026, [3])], ["now", "last", "older"]);
     expect(lines.map((l) => l.label)).toEqual(["2026", "2025", "2024"]);
-    expect(lines.map((l) => l.colorClass)).toEqual(["text-chart-1", "text-chart-2", "text-chart-3"]);
+    expect(lines.map((l) => l.colorClass)).toEqual(["now", "last", "older"]);
     expect(lines[0].values[0]).toBe(3);
+  });
+
+  it("repeats the last tone past the end", () => {
+    const lines = yearLines([months(2024, [1]), months(2025, [2]), months(2026, [3])], ["now", "past"]);
+    expect(lines.map((l) => l.colorClass)).toEqual(["now", "past", "past"]);
   });
 });
 
@@ -151,9 +156,9 @@ describe("monthlyExpensesSummary", () => {
 
 describe("the month in progress", () => {
   it("flags the year in progress' line", () => {
-    const lines = yearLines([months(2025, [10, 20]), months(2026, [15])], "2026-01");
+    const lines = yearLines([months(2025, [10, 20]), months(2026, [15])], ["a", "b"], "2026-01");
     expect(lines.map((l) => [l.label, l.inProgress])).toEqual([["2026", true], ["2025", false]]);
-    expect(yearLines([months(2026, [15])]).map((l) => l.inProgress)).toEqual([false]);
+    expect(yearLines([months(2026, [15])], ["a"]).map((l) => l.inProgress)).toEqual([false]);
   });
 
   it("says so far for the month in progress only", () => {
