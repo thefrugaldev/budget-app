@@ -7,7 +7,6 @@ import {
   expensesByYearSummary,
   monthlyExpensesSummary,
   spendingPaceSummary,
-  throughSeriesLabel,
   throughSpan,
   yearLines,
   yearMonthDetail,
@@ -26,11 +25,10 @@ const months = (year: number, values: number[]): YearMonthSeries => ({
   values: Array.from({ length: 12 }, (_, i) => values[i] ?? null),
 });
 
-describe("throughSpan / throughSeriesLabel", () => {
+describe("throughSpan", () => {
   it("names January through the chosen month", () => {
     expect(throughSpan(4)).toBe("Jan–Apr");
     expect(throughSpan(12)).toBe("Jan–Dec");
-    expect(throughSeriesLabel(6)).toBe("Jan–Jun only");
   });
 
   it("names January alone without a range", () => {
@@ -43,6 +41,13 @@ describe("expensesByYearDetail", () => {
     expect(expensesByYearDetail(totals(2025, 147_000, 48_000), 4, false)).toEqual({
       title: "2025",
       detail: "Full year $147,000\nJan–Apr $48,000",
+    });
+  });
+
+  it("drops the Jan–Dec line, which would repeat the full year (#236 story 37)", () => {
+    expect(expensesByYearDetail(totals(2025, 147_000, 147_000), 12, false)).toEqual({
+      title: "2025",
+      detail: "Full year $147,000",
     });
   });
 

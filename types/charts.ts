@@ -24,6 +24,11 @@ export type ChartSeries = {
   colorClass: string;
   /** Line charts: a `stroke-dasharray`, so lines also differ by shape. Omit for solid. */
   dash?: string;
+  /**
+   * The legend sample for this entry, overriding the legend's own `mark`: for
+   * example a column chart's reference marker shows as a stroke, not a swatch.
+   */
+  legendMark?: "swatch" | "line";
 };
 
 /**
@@ -45,8 +50,16 @@ export type LineSeries = ChartSeries & { values: (number | null)[]; inProgress?:
 /**
  * One x-axis group of a column chart: a label and one value per series (`null`
  * = no value). `inProgress` draws its columns as "so far" (#236 chunk 7).
+ * `reference` draws a marker across the group's columns at that value (#236
+ * chunk 9), for a comparison level such as a year's Jan–through-month total;
+ * `null` or omitted draws none.
  */
-export type ColumnGroup = { label: string; values: (number | null)[]; inProgress?: boolean };
+export type ColumnGroup = {
+  label: string;
+  values: (number | null)[];
+  inProgress?: boolean;
+  reference?: number | null;
+};
 
 /** One column of a diverging (up/down) chart; `inProgress` draws it as "so far". */
 export type SignedColumn = { label: string; value: number; inProgress?: boolean };

@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { Category, Transaction } from "@/types/budget";
 
-import { expensesByYear, monthlyExpensesByYear, monthlyFlows, runningExpensesByYear } from ".";
+import {
+  expensesByYear,
+  monthlyExpensesByYear,
+  monthlyFlows,
+  runningExpensesByYear,
+  throughReference,
+} from ".";
 
 const groceries: Category = { id: "groc", name: "Groceries", kind: "expense", activeFrom: "2024-01" };
 const hysa: Category = { id: "hysa", name: "HYSA", kind: "savings", activeFrom: "2024-01" };
@@ -87,5 +93,30 @@ describe("monthly and running expenses by year", () => {
   it("returns [] for an empty series", () => {
     expect(runningExpensesByYear([])).toEqual([]);
     expect(monthlyExpensesByYear([])).toEqual([]);
+  });
+});
+
+describe("throughReference", () => {
+  const row = (year: number) => ({ year, fullYear: 1_000, throughMonth: 400 });
+
+  it("marks a past year at its Jan–through-month total", () => {
+    expect(throughReference(row(2025), 4, "2020-01", "2026-11")).toBe(400);
+  });
+
+  it("draws no marker on any year when through is December (story 37)", () => {
+    for (const year of [2020, 2025, 2026]) {
+      expect(throughReference(row(year), 12, "2020-01", "2026-11")).toBeNull();
+    }
+  });
+
+  it("marks the latest year only when the span stops short of its last recorded month", () => {
+    expect(throughReference(row(2026), 4, "2020-01", "2026-11")).toBe(400);
+    expect(throughReference(row(2026), 11, "2020-01", "2026-11")).toBeNull();
+    expect(throughReference(row(2026), 11, "2020-01", "2026-12")).toBe(400);
+  });
+
+  it("draws no marker on a first year whose data starts after the span", () => {
+    expect(throughReference(row(2020), 3, "2020-05", "2026-11")).toBeNull();
+    expect(throughReference(row(2020), 5, "2020-05", "2026-11")).toBe(400);
   });
 });

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { direction, directionLabel, groupedBand, signedExtent, spanRect, stackSigned } from "./columns";
+import {
+  direction,
+  directionLabel,
+  groupedBand,
+  referenceSpan,
+  signedExtent,
+  spanRect,
+  stackSigned,
+} from "./columns";
 import { extentScale } from "./scale";
 
 describe("groupedBand", () => {
@@ -93,5 +101,16 @@ describe("direction", () => {
     expect(direction(0.004)).toBe("flat");
     expect(direction(-0.004)).toBe("flat");
     expect(direction(0.006)).toBe("up");
+  });
+});
+
+describe("referenceSpan", () => {
+  it("overhangs the column by a few pixels on each side", () => {
+    expect(referenceSpan(100, 40)).toEqual({ x1: 94, x2: 146 });
+    expect(referenceSpan(100, 40, 10)).toEqual({ x1: 90, x2: 150 });
+  });
+
+  it("never draws narrower than the column", () => {
+    expect(referenceSpan(10, 20, -1)).toEqual({ x1: 10, x2: 30 });
   });
 });

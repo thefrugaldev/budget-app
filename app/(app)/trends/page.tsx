@@ -109,7 +109,7 @@ export default async function TrendsPage() {
               controls={controlsFor(chart.id, chart.title, coverage, series, flows)}
               footnote={chart.footnote}
             >
-              {chartFor(chart.id, series, flows, rates, currentYm)}
+              {chartFor(chart.id, series, flows, rates, currentYm, coverage)}
             </TrendsChartCard>
           ))}
         </TrendsSection>
@@ -125,6 +125,7 @@ function chartFor(
   flows: MonthlyTrendPoint[],
   rates: YearSavingsRate[],
   currentYm: string,
+  coverage: TrendsCoverage,
 ): ReactNode {
   switch (id) {
     case "C1":
@@ -156,10 +157,11 @@ function chartFor(
         </Suspense>
       );
     case "C6":
-      // Reads its "Compare Jan through" month from the URL.
+      // Reads its "Compare Jan through" month from the URL. Its default is the
+      // last month with spending recorded, the same one the control defaults to.
       return (
         <Suspense fallback={null}>
-          <ExpensesPerYear flows={flows} currentYm={currentYm} />
+          <ExpensesPerYear flows={flows} lastYm={coverage.flows?.lastYm} currentYm={currentYm} />
         </Suspense>
       );
     case "C7":
