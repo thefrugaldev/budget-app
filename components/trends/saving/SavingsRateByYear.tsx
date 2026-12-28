@@ -20,7 +20,8 @@ const percentAxis = (v: number, digits: number) =>
  * with no income recorded draws no column and says so. The summary compares
  * the latest year with the one before in percentage points; an sr-only table
  * gives each year's rate, saved and income. The year in progress draws light
- * inside a dashed outline (#236 chunk 7).
+ * inside a dashed outline (#236 chunk 7). Each column carries its rate
+ * (#236 chunk 13, story 44), so the years read without hovering.
  */
 export function SavingsRateByYear({ rows, currentYm }: { rows: YearSavingsRate[]; currentYm: string }) {
   if (rows.length === 0) return null;
@@ -35,6 +36,7 @@ export function SavingsRateByYear({ rows, currentYm }: { rows: YearSavingsRate[]
         series={SERIES}
         ariaLabel={`Savings rate by year. ${summary}`}
         formatAxis={percentAxis}
+        formatLabel={fmtPct}
         formatGroup={(_, i) => savingsRateDetail(rows[i], inProgress(rows[i]))}
       />
       <ChartDataTable

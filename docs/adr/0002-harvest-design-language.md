@@ -41,6 +41,8 @@ Smaller headings (card totals, dialog/section titles) stay on the stock `text-*`
 
 **11. The gap between two lines is a band (#236 chunk 11).** Shading between two values across a line chart is one shared layer: `bandRuns` (`lib/charts/band`) splits the area into runs at gaps and at crossings (interpolated, so neighbouring runs meet exactly), `bandPath` closes each run, and `LineBand` fills it at low opacity in a series token, behind the lines. `MultiLineChart` takes `bands` (whose values count toward the axis) and `bandLegend` entries, drawn as a light `area` swatch. A band whose sides swap leader changes tone at the crossing (`flippedColorClass`); the tone is never the only cue, so the chart says in words which is ahead. Saved vs. spent is the first user; earlier years' low-to-high range on the spending charts (chunk 12) is the second. That range (chunk 12) draws in the neutral secondary tone, since earlier years are neutral tints on this page, and its summary says in words which months fall above or below it.
 
+**12. Emphasis by muting; direct labels where columns are few (#236 chunk 13).** To make one column the subject among several (Same month each year's compared year), the others draw faint (`ColumnGroup.muted`) rather than the subject taking a new colour, so the page's colour map is unchanged; the subject is also named in words. `GroupedColumns` takes `formatLabel` for direct value labels (Savings rate by year), placed and fitted by the same helpers as chunk 10's net-change labels (`columnEndLabelY`, `columnLabelsFit`, `labelRoom`), so a chart too narrow for them falls back to tooltip and table.
+
 ## Consequences
 
 **Positive:**

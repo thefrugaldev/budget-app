@@ -1,7 +1,14 @@
 "use client";
 
 import { fmt } from "@/lib/budget";
-import { groupedBand, referenceSpan, spanRect } from "@/lib/charts/columns";
+import {
+  COLUMN_LABEL_ROOM,
+  columnEndLabelY,
+  columnLabelsFit,
+  groupedBand,
+  referenceSpan,
+  spanRect,
+} from "@/lib/charts/columns";
 import type { AxisFormat, ChartSeries, ColumnGroup, PointDetail } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
@@ -20,6 +27,11 @@ import { REFERENCE_HALO_WIDTH, REFERENCE_WIDTH } from "./reference-mark";
  * (#236 chunk 7). A group with a `reference` value draws a short rule across
  * its columns at that level, in `referenceClassName` over a card-coloured halo
  * (#236 chunk 9); name it in the legend with a `legendMark: "line"` entry.
+ *
+ * A `muted` group draws faint, so the others stand out (#236 chunk 13). With
+ * `formatLabel`, each column carries its value just outside its end (above a
+ * positive one, below a negative one) when every column is wide enough for
+ * its label (`columnLabelsFit`); otherwise the tooltip and table carry them.
  */
 export function GroupedColumns({
   groups,
@@ -29,6 +41,7 @@ export function GroupedColumns({
   formatValue = fmt,
   formatGroup,
   referenceClassName = "text-muted-foreground",
+  formatLabel,
 }: {
   groups: ColumnGroup[];
   /** One entry per value slot, in the same order as each group's `values`. */
@@ -40,12 +53,20 @@ export function GroupedColumns({
   formatGroup?: (group: ColumnGroup, index: number) => PointDetail;
   /** Token text-* class for the reference markers. */
   referenceClassName?: string;
+  /** Labels each column with its value, when the labels fit. */
+  formatLabel?: (value: number) => string;
 }) {
   const references = groups.map((g) => g.reference ?? null);
   const values = [
     ...groups.flatMap((g) => g.values.filter((v): v is number => v !== null)),
     ...references.filter((v): v is number => v !== null),
   ];
+  const labels = formatLabel
+    ? groups.flatMap((g) => g.values.flatMap((v) => (v === null ? [] : [formatLabel(v)])))
+    : null;
+  // One label per column: each needs its share of the group's slot.
+  const labelsFit = (slot: number) =>
+    labels !== null && columnLabelsFit(slot / Math.max(1, series.length), labels);
   const detail = (i: number): PointDetail =>
     formatGroup?.(groups[i], i) ?? {
       title: groups[i].label,
@@ -67,24 +88,44 @@ export function GroupedColumns({
       ariaLabel={ariaLabel}
       detail={detail}
       formatAxis={formatAxis}
+      labelRoom={(slot) => (labelsFit(slot) ? COLUMN_LABEL_ROOM : 0)}
     >
       {(geo) => {
         const band = groupedBand(groups.length, series.length, geo.right - geo.left, geo.left);
+        const labelled = formatLabel !== undefined && labelsFit(geo.slot);
         const columns = groups.map((g, gi) =>
           g.values.map((v, si) => {
             if (v === null) return null;
             const r = spanRect(geo.yAt, 0, v);
+            const x = band.x(gi, si);
             return (
-              <rect
-                key={`${gi}-${si}`}
-                x={band.x(gi, si)}
-                y={r.y}
-                width={band.barWidth}
-                height={r.height}
-                rx={2}
-                className={`fill-current ${series[si]?.colorClass ?? ""}`}
-                {...(g.inProgress ? IN_PROGRESS_COLUMN : {})}
-              />
+              <g key={`${gi}-${si}`} className={series[si]?.colorClass ?? ""}>
+                <rect
+                  x={x}
+                  y={r.y}
+                  width={band.barWidth}
+                  height={r.height}
+                  rx={2}
+                  className={g.muted ? "fill-current opacity-35" : "fill-current"}
+                  {...(g.inProgress ? IN_PROGRESS_COLUMN : {})}
+                />
+                {labelled && formatLabel && (
+                  <text
+                    x={x + band.barWidth / 2}
+                    y={columnEndLabelY(
+                      { topY: geo.yAt(Math.max(0, v)), bottomY: geo.yAt(Math.min(0, v)) },
+                      v >= 0 ? "above" : "below",
+                      geo.top,
+                      geo.bottom,
+                    )}
+                    textAnchor="middle"
+                    aria-hidden
+                    className="fill-foreground text-xs font-medium tabular-nums"
+                  >
+                    {formatLabel(v)}
+                  </text>
+                )}
+              </g>
             );
           }),
         );

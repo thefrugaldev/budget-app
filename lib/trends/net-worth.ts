@@ -66,3 +66,17 @@ export function sameMonthComparison(
     rows: [anchorYear, ...priorYears.slice(0, take)].map(row),
   };
 }
+
+/**
+ * Compound growth per year from a same-month row to the compared month (#236
+ * chunk 13, story 33), so a 1-year gap and a 7-year gap compare fairly:
+ * `(anchor ÷ then)^(1 / years) − 1`, where `years` is the whole years
+ * between them. `null` for the anchor row itself, and when either net worth
+ * is zero or negative, where a compound rate has no meaning.
+ */
+export function annualisedGrowth(row: SameMonthRow, anchorYm: string): number | null {
+  const years = Number(anchorYm.slice(0, 4)) - row.year;
+  const anchorNet = row.net + row.growthSince;
+  if (years < 1 || row.net <= 0 || anchorNet <= 0) return null;
+  return Math.pow(anchorNet / row.net, 1 / years) - 1;
+}
