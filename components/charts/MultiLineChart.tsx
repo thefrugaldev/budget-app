@@ -2,10 +2,11 @@
 
 import { fmt, fmtCompact } from "@/lib/budget";
 import { gappedLinePath, linePath, seriesDash, splitLastSegment } from "@/lib/charts/path";
-import type { AxisFormat, LineSeries, PointDetail, XTick } from "@/types/charts";
+import type { AxisFormat, ChartSeries, LineBand as LineBandSpec, LineSeries, PointDetail, XTick } from "@/types/charts";
 
 import { ChartLegend } from "./ChartLegend";
 import { IN_PROGRESS_DASH } from "./in-progress-mark";
+import { LineBand } from "./LineBand";
 import { LinePlot } from "./LinePlot";
 
 /**
@@ -25,6 +26,10 @@ import { LinePlot } from "./LinePlot";
  *   hollow, so the part-month reads as "so far" by shape.
  * - **Emphasis.** A series flagged `emphasis` draws heavier: the one the
  *   chart is about, when the others explain it (#236 chunk 10).
+ * - **Bands** (#236 chunk 11): each of `bands` shades the area between two
+ *   value sets behind the lines (`LineBand`), such as the gap between two
+ *   series or a low-to-high range. Its values count toward the axis domain.
+ *   `bandLegend` adds light swatch entries naming what each tone means.
  * - **Hover/focus** reveals every series' value for that slot. Pass `detail` to
  *   override the default wording: one "Series $value" line per series.
  */
@@ -38,6 +43,8 @@ export function MultiLineChart({
   maxLabels,
   xTicks,
   detail,
+  bands = [],
+  bandLegend = [],
 }: {
   /** One x label per slot, left to right. */
   labels: string[];
@@ -55,9 +62,16 @@ export function MultiLineChart({
   xTicks?: XTick[];
   /** What slot `i` says on hover/focus. Defaults to every series' value. */
   detail?: (i: number) => PointDetail;
+  /** Shaded areas drawn behind the lines. */
+  bands?: LineBandSpec[];
+  /** Legend entries for the band tones, shown after the series as swatches. */
+  bandLegend?: ChartSeries[];
 }) {
   const styled = series.map((s, i) => ({ ...s, dash: s.dash ?? seriesDash(i) }));
-  const values = styled.flatMap((s) => s.values.filter((v): v is number => v !== null));
+  const values = [
+    ...styled.flatMap((s) => s.values),
+    ...bands.flatMap((b) => [...b.upper, ...b.lower]),
+  ].filter((v): v is number => v !== null && v !== undefined);
   if (labels.length === 0 || values.length === 0) return null;
 
   const defaultDetail = (i: number): PointDetail => {
@@ -85,8 +99,9 @@ export function MultiLineChart({
         detail={detail ?? defaultDetail}
         anchor={anchor}
       >
-        {(g, active) =>
-          styled.map((s) => {
+        {(g, active) => [
+          ...bands.map((b) => <LineBand key={"band-" + b.key} band={b} geometry={g} />),
+          ...styled.map((s) => {
             const coords = s.values.map((v, i) =>
               v === null || v === undefined ? null : { x: g.xAt(i), y: g.yAt(v) },
             );
@@ -128,10 +143,14 @@ export function MultiLineChart({
                 )}
               </g>
             );
-          })
-        }
+          }),
+        ]}
       </LinePlot>
-      <ChartLegend series={styled} mark="line" className="mt-2" />
+      <ChartLegend
+        series={[...styled, ...bandLegend.map((b) => ({ ...b, legendMark: b.legendMark ?? ("area" as const) }))]}
+        mark="line"
+        className="mt-2"
+      />
     </div>
   );
 }

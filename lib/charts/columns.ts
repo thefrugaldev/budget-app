@@ -72,6 +72,15 @@ export function referenceSpan(
 }
 
 /**
+ * Spacing for column value labels (#236 chunks 10–11). The offset clears a
+ * net-change dot drawn at the column's end (radius 4 plus its 2px ring) with
+ * room to spare; the gap keeps neighbouring labels readable apart, allowing
+ * for `textWidth` being an estimate.
+ */
+const COLUMN_LABEL_OFFSET = 10;
+const COLUMN_LABEL_GAP = 12;
+
+/**
  * Whether a value label fits over every column (#236 chunk 10): each slot
  * must be wider than the widest label plus `gap`, or the labels would touch.
  * A chart that fails this draws its markers without labels; the tooltip and
@@ -80,7 +89,7 @@ export function referenceSpan(
 export function columnLabelsFit(
   slot: number,
   labels: string[],
-  { fontPx = 12, gap = 6 }: { fontPx?: number; gap?: number } = {},
+  { fontPx = 12, gap = COLUMN_LABEL_GAP }: { fontPx?: number; gap?: number } = {},
 ): boolean {
   const widest = labels.reduce((w, l) => Math.max(w, textWidth(l, fontPx)), 0);
   return slot >= widest + gap;
@@ -91,7 +100,7 @@ export function columnLabelsFit(
  * value labels (#236 chunk 10): one label's height plus the gap to its column,
  * so `columnEndLabelY` always finds room on the preferred side.
  */
-export const COLUMN_LABEL_ROOM = 12 + 6;
+export const COLUMN_LABEL_ROOM = 12 + COLUMN_LABEL_OFFSET;
 
 /**
  * The text baseline for a column's value label (#236 chunk 10), just outside
@@ -106,7 +115,7 @@ export function columnEndLabelY(
   side: "above" | "below",
   plotTop: number,
   plotBottom: number,
-  { fontPx = 12, offset = 6 }: { fontPx?: number; offset?: number } = {},
+  { fontPx = 12, offset = COLUMN_LABEL_OFFSET }: { fontPx?: number; offset?: number } = {},
 ): number {
   const above = topY - offset;
   const below = bottomY + offset + fontPx * 0.8;

@@ -17,6 +17,9 @@ import { rangeStartWords } from "./range";
 export const ROLLING_SAVED_LABEL = "Savings, last 12 months";
 export const ROLLING_SPENT_LABEL = "Expenses, last 12 months";
 export const SAVINGS_RATE_LABEL = "Savings rate";
+/** Legend names for the shaded gap's two tones (#236 chunk 11), in the same words as `gapWords`. */
+export const GAP_SAVED_AHEAD_LABEL = "More saved than spent";
+export const GAP_SPENT_AHEAD_LABEL = "More spent than saved";
 
 /** "$5,000 more saved than spent" / "$5,000 more spent than saved" / "as much saved as spent". */
 function gapWords(point: MonthlyTrendPoint): string {

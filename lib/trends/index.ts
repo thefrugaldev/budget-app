@@ -39,6 +39,8 @@ export {
 } from "./spending-format";
 export { rollingFlows, savingsRateByYear } from "./saving";
 export {
+  GAP_SAVED_AHEAD_LABEL,
+  GAP_SPENT_AHEAD_LABEL,
   ROLLING_SAVED_LABEL,
   ROLLING_SPENT_LABEL,
   SAVINGS_RATE_LABEL,
