@@ -15,7 +15,7 @@ export const TRENDS_COLORS = {
   saved: "text-chart-1",
   /** Spending. */
   spent: "text-chart-6",
-  /** Market and other growth. */
+  /** Market and other growth. The only cool tone (ADR 0002 §8): never pair it with spending. */
   market: "text-chart-5",
   /** A rise. */
   up: "text-chart-2",

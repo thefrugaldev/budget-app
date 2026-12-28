@@ -142,15 +142,16 @@ export function GrowthColumns({
             {periodLabel} · {TREND_CAPTION[savedTrendDirection(data)]}
           </p>
         </div>
-        {/* Swatches use the identity chart tokens (chart-1/chart-2), not the
-            status signal tokens — these columns encode series, not good/bad. */}
+        {/* Swatches follow the Trends colour map (ADR 0002 §8; #252): saved in
+            gold, spent in plum. Green and red stay for up and down, and the
+            status signal tokens aren't used — these columns encode series. */}
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className="size-2.5 rounded-[3px] bg-chart-1" />
+            <span aria-hidden className="size-2.5 rounded-[3px] bg-chart-6" />
             Spent
           </span>
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className="size-2.5 rounded-[3px] bg-chart-2" />
+            <span aria-hidden className="size-2.5 rounded-[3px] bg-chart-1" />
             Saved
           </span>
         </div>
@@ -212,10 +213,10 @@ export function GrowthColumns({
               style={{ animationDelay: `${c.i * 70}ms` }}
             >
               {c.spentH > 0.5 && (
-                <rect x={c.cx - barW / 2} y={c.spentY} width={barW} height={c.spentH} rx={6} className="fill-chart-1" />
+                <rect x={c.cx - barW / 2} y={c.spentY} width={barW} height={c.spentH} rx={6} className="fill-chart-6" />
               )}
               {c.savedH > 0.5 && (
-                <rect x={c.cx - barW / 2} y={c.savedY} width={barW} height={c.savedH} rx={6} className="fill-chart-2" />
+                <rect x={c.cx - barW / 2} y={c.savedY} width={barW} height={c.savedH} rx={6} className="fill-chart-1" />
               )}
             </g>
           ))}
@@ -225,14 +226,14 @@ export function GrowthColumns({
             <polyline
               points={canopy}
               fill="none"
-              className="stroke-chart-2"
+              className="stroke-chart-1"
               strokeWidth={2}
               strokeLinejoin="round"
               strokeLinecap="round"
             />
           )}
           {savedCols.map((c) => (
-            <circle key={c.d.ym} cx={c.cx} cy={c.savedY} r={2.5} className="fill-chart-2" />
+            <circle key={c.d.ym} cx={c.cx} cy={c.savedY} r={2.5} className="fill-chart-1" />
           ))}
 
           {/* month labels (outside the animated groups so they don't scale),
@@ -315,14 +316,20 @@ export function GrowthColumns({
               {monthShortYear(cols[active].d.ym)}
             </div>
             <div className="mt-1.5 flex justify-between gap-6 text-xs">
-              <span className="text-muted-foreground">Spent</span>
-              <span className="font-medium tabular-nums text-chart-1">
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <span aria-hidden className="size-2 rounded-[2px] bg-chart-6" />
+                Spent
+              </span>
+              <span className="font-medium tabular-nums">
                 {fmt(Math.max(0, cols[active].d.spent))}
               </span>
             </div>
             <div className="mt-0.5 flex justify-between gap-6 text-xs">
-              <span className="text-muted-foreground">Saved</span>
-              <span className="font-medium tabular-nums text-chart-2">
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <span aria-hidden className="size-2 rounded-[2px] bg-chart-1" />
+                Saved
+              </span>
+              <span className="font-medium tabular-nums">
                 {fmt(Math.max(0, cols[active].d.saved))}
               </span>
             </div>
