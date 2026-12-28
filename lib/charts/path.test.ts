@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { areaPath, gappedLinePath, linePath, seriesDash } from "./path";
+import { areaPath, gappedLinePath, linePath, seriesDash, splitLastSegment } from "./path";
 
 describe("linePath", () => {
   it("moves to the first point then lines to the rest", () => {
@@ -70,5 +70,21 @@ describe("seriesDash", () => {
   it("cycles past the last pattern", () => {
     expect(seriesDash(4)).toBe(seriesDash(0));
     expect(seriesDash(5)).toBe(seriesDash(1));
+  });
+});
+
+describe("splitLastSegment", () => {
+  const a = { x: 0, y: 0 };
+  const b = { x: 1, y: 1 };
+  const c = { x: 2, y: 2 };
+
+  it("splits off the segment into the last defined point", () => {
+    expect(splitLastSegment([a, b, c, null])).toEqual({ settled: [a, b], last: [b, c] });
+  });
+
+  it("has no segment when the point before the last is missing or absent", () => {
+    expect(splitLastSegment([a, null, c])).toEqual({ settled: [a, null], last: null });
+    expect(splitLastSegment([c])).toEqual({ settled: [], last: null });
+    expect(splitLastSegment([null, null])).toEqual({ settled: [null, null], last: null });
   });
 });

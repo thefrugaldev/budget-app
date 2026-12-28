@@ -1,10 +1,11 @@
 "use client";
 
 import { fmt, fmtCompact } from "@/lib/budget";
-import { gappedLinePath, seriesDash } from "@/lib/charts/path";
+import { gappedLinePath, linePath, seriesDash, splitLastSegment } from "@/lib/charts/path";
 import type { AxisFormat, LineSeries, PointDetail, XTick } from "@/types/charts";
 
 import { ChartLegend } from "./ChartLegend";
+import { IN_PROGRESS_DASH } from "./in-progress-mark";
 import { LinePlot } from "./LinePlot";
 
 /**
@@ -19,6 +20,9 @@ import { LinePlot } from "./LinePlot";
  * - **Missing values break the line.** A `null` (a month that hasn't happened
  *   yet) ends the line there rather than dropping it to zero; each series' last
  *   value gets a marker, so a line that stops early still reads as finished.
+ * - **A period in progress** (#236 chunk 7): a series flagged `inProgress` has
+ *   the segment into its last value drawn finely dashed and that marker
+ *   hollow, so the part-month reads as "so far" by shape.
  * - **Hover/focus** reveals every series' value for that slot. Pass `detail` to
  *   override the default wording: one "Series $value" line per series.
  */
@@ -87,17 +91,36 @@ export function MultiLineChart({
             const lastIndex = coords.findLastIndex((c) => c !== null);
             const lastPoint = lastIndex >= 0 ? coords[lastIndex] : null;
             const activePoint = active !== null ? coords[active] : null;
+            const split = s.inProgress ? splitLastSegment(coords) : null;
             return (
               <g key={s.key} className={s.colorClass}>
                 <path
-                  d={gappedLinePath(coords)}
+                  d={gappedLinePath(split?.last ? split.settled : coords)}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={2}
                   strokeDasharray={s.dash}
                   strokeLinecap="round"
                 />
-                {lastPoint && <circle cx={lastPoint.x} cy={lastPoint.y} r={3} className="fill-current" />}
+                {split?.last && (
+                  <path
+                    d={linePath(split.last)}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeDasharray={IN_PROGRESS_DASH}
+                    strokeLinecap="round"
+                  />
+                )}
+                {lastPoint && (
+                  <circle
+                    cx={lastPoint.x}
+                    cy={lastPoint.y}
+                    r={3}
+                    className={s.inProgress ? "fill-card stroke-current" : "fill-current"}
+                    strokeWidth={s.inProgress ? 2 : undefined}
+                  />
+                )}
                 {activePoint && (
                   <circle cx={activePoint.x} cy={activePoint.y} r={4.5} className="fill-current" />
                 )}

@@ -5,6 +5,7 @@ import { spanRect, stackSigned } from "@/lib/charts/columns";
 import type { AxisFormat, ChartSeries, ColumnGroup, PointDetail, XTick } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
+import { IN_PROGRESS_COLUMN } from "./in-progress-mark";
 
 /**
  * One column per group built from signed segments, one per series (#216
@@ -15,7 +16,8 @@ import { ColumnPlot } from "./ColumnPlot";
  *
  * `showTotal` marks each group's net (the sum of its segments) with a short
  * rule across the column, since with mixed signs no segment edge shows it.
- * Pair with a `ChartLegend` and a `ChartDataTable`.
+ * Pair with a `ChartLegend` and a `ChartDataTable`. A group flagged
+ * `inProgress` draws each segment light inside a dashed outline (#236 chunk 7).
  */
 export function StackedColumns({
   groups,
@@ -83,6 +85,7 @@ export function StackedColumns({
                     width={width}
                     height={r.height}
                     className={`fill-current ${series[si]?.colorClass ?? ""}`}
+                    {...(groups[gi].inProgress ? IN_PROGRESS_COLUMN : {})}
                   />
                 );
               })}

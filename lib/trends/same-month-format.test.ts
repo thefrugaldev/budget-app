@@ -45,6 +45,12 @@ describe("growth since figures", () => {
 });
 
 describe("sameMonthPointDetail", () => {
+  it("titles the month in progress so far", () => {
+    const d = sameMonthPointDetail(row({ year: 2026, ym: "2026-12", net: 1500, growthSince: 0, growthSincePct: 0 }), "2026-12", "2026-12");
+    expect(d.title).toBe("December 2026 so far · $1,500");
+    expect(sameMonthPointDetail(row({ ym: "2025-12", net: 1500 }), "2026-12", "2026-12").title).toBe("December 2025 · $1,500");
+  });
+
   it("labels the compared month itself", () => {
     const d = sameMonthPointDetail(row({ year: 2026, ym: "2026-06", net: 1500, growthSince: 0, growthSincePct: 0 }), "2026-06");
     expect(d).toEqual({ title: "June 2026 · $1,500", detail: "The month being compared" });

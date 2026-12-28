@@ -10,10 +10,12 @@ import { yearTicks } from "@/lib/charts/year-ticks";
 import {
   CHANGE_DEFAULT_RANGE,
   TRENDS_PARAMS,
+  isMonthInProgress,
   monthlyChangeSummary,
   monthlyNetWorthChange,
   rangeMonths,
   rangeOptions,
+  soFar,
 } from "@/lib/trends";
 import type { NetWorthChange } from "@/types/trends";
 import type { NetWorthPoint } from "@/types/net-worth";
@@ -37,26 +39,35 @@ function changeWords(change: number): string {
  * The Range in the URL (#236 chunk 6) opens on 3 years, so the columns stay
  * wide enough to read as history grows. It keeps exactly 12 × N months, and
  * the summary, columns and table all cover just those.
+ *
+ * The month in progress (#236 chunk 7) draws light inside a dashed outline,
+ * says "so far" in its tooltip and table row, and isn't in the up/down count,
+ * so a part-month never reads as a finished drop.
  */
-export function MonthlyNetWorthChange({ series }: { series: NetWorthPoint[] }) {
+export function MonthlyNetWorthChange({ series, currentYm }: { series: NetWorthPoint[]; currentYm: string }) {
   const all: NetWorthChange[] = monthlyNetWorthChange(series);
   const [range] = useTrendsRange(TRENDS_PARAMS.changeRange, rangeOptions(all, rangeMonths), CHANGE_DEFAULT_RANGE);
   const changes = rangeMonths(all, range);
   if (changes.length === 0) return null;
 
-  const summary = monthlyChangeSummary(changes, range);
+  const summary = monthlyChangeSummary(changes, range, currentYm);
+  const name = (c: NetWorthChange) => soFar(monthLabel(c.ym), isMonthInProgress(c.ym, currentYm));
 
   return (
     <>
       <p className="mb-3 text-sm text-muted-foreground tabular-nums">{summary}</p>
       <DivergingColumns
-        data={changes.map((c) => ({ label: monthShortYear(c.ym), value: c.change }))}
+        data={changes.map((c) => ({
+          label: monthShortYear(c.ym),
+          value: c.change,
+          inProgress: isMonthInProgress(c.ym, currentYm),
+        }))}
         ariaLabel={`Monthly change in net worth. ${summary}`}
         upClassName={UP}
         downClassName={DOWN}
         xTicks={yearTicks(changes.map((c) => c.ym))}
         formatColumn={(_, i) => ({
-          title: monthLabel(changes[i].ym),
+          title: name(changes[i]),
           detail: `${changeWords(changes[i].change)}\nNet worth ${fmt(changes[i].net)}`,
         })}
       />
@@ -72,7 +83,7 @@ export function MonthlyNetWorthChange({ series }: { series: NetWorthPoint[] }) {
         columns={["Month", "Change", "Net worth"]}
         rows={changes.map((c) => ({
           key: c.ym,
-          header: monthLabel(c.ym),
+          header: name(c),
           cells: [changeWords(c.change), fmt(c.net)],
         }))}
       />

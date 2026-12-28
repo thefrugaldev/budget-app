@@ -11,8 +11,10 @@ import {
   expensesByYear,
   expensesByYearDetail,
   expensesByYearSummary,
+  isYearInProgress,
   monthOfYm,
   parseMonthParam,
+  soFar,
   throughSeriesLabel,
 } from "@/lib/trends";
 import type { MonthlyTrendPoint } from "@/types/budget";
@@ -24,9 +26,10 @@ import type { ChartSeries } from "@/types/charts";
  * through" control keeps in the URL (default: the latest month), so the year
  * in progress compares like-for-like with past years. Totals come from the
  * same monthly series as Pulse (expense categories, refunds netted). A summary
- * line, the tooltip and an sr-only table give every figure in text.
+ * line, the tooltip and an sr-only table give every figure in text. The year
+ * in progress draws light inside a dashed outline (#236 chunk 7).
  */
-export function ExpensesPerYear({ flows }: { flows: MonthlyTrendPoint[] }) {
+export function ExpensesPerYear({ flows, currentYm }: { flows: MonthlyTrendPoint[]; currentYm: string }) {
   const [raw] = useSearchParam(TRENDS_PARAMS.through);
   const lastYm = flows.at(-1)?.ym;
   if (!lastYm) return null;
@@ -39,17 +42,20 @@ export function ExpensesPerYear({ flows }: { flows: MonthlyTrendPoint[] }) {
     { key: "full", label: FULL_YEAR_LABEL, colorClass: "text-chart-2" },
     { key: "through", label: throughLabel, colorClass: "text-chart-1" },
   ];
-  const latestYear = rows.at(-1)?.year;
 
   return (
     <>
       <p className="mb-3 text-sm text-muted-foreground tabular-nums">{summary}</p>
       <GroupedColumns
-        groups={rows.map((r) => ({ label: String(r.year), values: [r.fullYear, r.throughMonth] }))}
+        groups={rows.map((r) => ({
+          label: String(r.year),
+          values: [r.fullYear, r.throughMonth],
+          inProgress: isYearInProgress(r.year, currentYm),
+        }))}
         series={series}
         ariaLabel={`Expenses per year, full year and ${throughLabel}. ${summary}`}
         formatAxis={fmtCompact}
-        formatGroup={(_, i) => expensesByYearDetail(rows[i], through, rows[i].year === latestYear)}
+        formatGroup={(_, i) => expensesByYearDetail(rows[i], through, isYearInProgress(rows[i].year, currentYm))}
       />
       <ChartLegend series={series} className="mt-2" />
       <ChartDataTable
@@ -57,7 +63,7 @@ export function ExpensesPerYear({ flows }: { flows: MonthlyTrendPoint[] }) {
         columns={["Year", FULL_YEAR_LABEL, throughLabel]}
         rows={rows.map((r) => ({
           key: String(r.year),
-          header: r.year === latestYear ? `${r.year} so far` : String(r.year),
+          header: soFar(String(r.year), isYearInProgress(r.year, currentYm)),
           cells: [fmt(r.fullYear), fmt(r.throughMonth)],
         }))}
       />

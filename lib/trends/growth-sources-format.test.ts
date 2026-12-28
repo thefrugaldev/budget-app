@@ -95,6 +95,16 @@ describe("growthSourcesSummary", () => {
     );
   });
 
+  it("says so far for the period running into the month in progress", () => {
+    const year = source({ key: "2026", fromYm: "2026-01", toYm: "2026-12" });
+    expect(growthSourcesSummary([year], "yearly", "all", "2026-12")).toMatch(/^2026 so far: net worth up/);
+    expect(growthSourceDetail(year, "yearly", "2026-12").title).toBe("2026 so far");
+    const month = source({ key: "2026-12", fromYm: "2026-12", toYm: "2026-12" });
+    expect(growthSourceDetail(month, "monthly", "2026-12").title).toBe("December 2026 so far");
+    expect(growthSourceDetail(month, "rolling12", "2026-12").title).toBe("12 months to December 2026 so far");
+    expect(growthSourceDetail(month, "monthly", "2027-01").title).toBe("December 2026");
+  });
+
   it("is empty with no periods", () => {
     expect(growthSourcesSummary([], "yearly")).toBe("");
   });

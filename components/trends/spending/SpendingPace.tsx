@@ -8,10 +8,11 @@ import { YearMonthLines } from "./YearMonthLines";
  * January for this year and the two before it, so a line below last year's
  * means spending less so far. Same expense definition as Pulse.
  */
-export function SpendingPace({ flows }: { flows: MonthlyTrendPoint[] }) {
+export function SpendingPace({ flows, currentYm }: { flows: MonthlyTrendPoint[]; currentYm: string }) {
   const rows = runningExpensesByYear(flows, 3);
   return (
     <YearMonthLines
+      currentYm={currentYm}
       rows={rows}
       name="Running total of expenses since January, by year"
       summary={spendingPaceSummary(rows)}

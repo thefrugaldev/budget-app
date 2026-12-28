@@ -5,6 +5,7 @@ import { groupedBand, spanRect } from "@/lib/charts/columns";
 import type { AxisFormat, ChartSeries, ColumnGroup, PointDetail } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
+import { IN_PROGRESS_COLUMN } from "./in-progress-mark";
 
 /**
  * Side-by-side columns per group, one per series (#216 chunk 6): for example
@@ -13,7 +14,9 @@ import { ColumnPlot } from "./ColumnPlot";
  * `ChartLegend` for the series names and a `ChartDataTable` for the data as text.
  *
  * By default a group's tooltip and `aria-label` list every series' value;
- * `formatGroup` replaces that when the values need domain wording.
+ * `formatGroup` replaces that when the values need domain wording. A group
+ * flagged `inProgress` (the year so far) draws light inside a dashed outline
+ * (#236 chunk 7).
  */
 export function GroupedColumns({
   groups,
@@ -68,6 +71,7 @@ export function GroupedColumns({
                 height={r.height}
                 rx={2}
                 className={`fill-current ${series[si]?.colorClass ?? ""}`}
+                {...(g.inProgress ? IN_PROGRESS_COLUMN : {})}
               />
             );
           }),

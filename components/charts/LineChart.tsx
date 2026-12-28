@@ -1,9 +1,10 @@
 "use client";
 
 import { fmtCompact } from "@/lib/budget";
-import { areaPath, linePath } from "@/lib/charts/path";
+import { areaPath, linePath, splitLastSegment } from "@/lib/charts/path";
 import type { AxisFormat, PointDetail, XTick } from "@/types/charts";
 
+import { IN_PROGRESS_DASH } from "./in-progress-mark";
 import { LinePlot } from "./LinePlot";
 
 /**
@@ -18,8 +19,12 @@ import { LinePlot } from "./LinePlot";
  * keyboard-focusable point that reveals that period's figures; the caller
  * decides what a point says, so the primitive stays domain-agnostic. Focus is
  * shown by the frame's active guide plus an enlarged marker.
+ *
+ * When the last point is flagged `inProgress` (the month so far, #236 chunk
+ * 7), the segment into it is dashed and its marker hollow, so the part-month
+ * doesn't read as a finished value. Only the last point's flag is drawn.
  */
-export type LinePoint = { label: string; value: number };
+export type LinePoint = { label: string; value: number; inProgress?: boolean };
 
 export function LineChart({
   points,
@@ -64,13 +69,32 @@ export function LineChart({
       {(g, active) => {
         const coords = points.map((p, i) => ({ x: g.xAt(i), y: g.yAt(p.value) }));
         const last = coords[coords.length - 1];
+        const soFar = points[points.length - 1].inProgress === true;
+        const split = soFar ? splitLastSegment(coords) : null;
+        const settled = split?.last ? (split.settled as typeof coords) : coords;
         return (
           <>
             {area && (
               <path d={areaPath(coords, g.floorY)} fill="currentColor" fillOpacity={0.1} stroke="none" />
             )}
-            <path d={linePath(coords)} fill="none" stroke="currentColor" strokeWidth={2} />
-            <circle cx={last.x} cy={last.y} r={3.5} className="fill-current" />
+            <path d={linePath(settled)} fill="none" stroke="currentColor" strokeWidth={2} />
+            {split?.last && (
+              <path
+                d={linePath(split.last)}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeDasharray={IN_PROGRESS_DASH}
+                strokeLinecap="round"
+              />
+            )}
+            <circle
+              cx={last.x}
+              cy={last.y}
+              r={3.5}
+              className={soFar ? "fill-card stroke-current" : "fill-current"}
+              strokeWidth={soFar ? 2 : undefined}
+            />
             {active !== null && (
               <circle cx={coords[active].x} cy={coords[active].y} r={5} className="fill-current" />
             )}

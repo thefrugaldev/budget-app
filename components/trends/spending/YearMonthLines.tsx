@@ -2,8 +2,7 @@
 
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { MultiLineChart } from "@/components/charts/MultiLineChart";
-import { fmt } from "@/lib/budget";
-import { MONTH_AXIS_LABELS, yearLines, yearMonthDetail } from "@/lib/trends";
+import { MONTH_AXIS_LABELS, yearLines, yearMonthDetail, yearMonthValue } from "@/lib/trends";
 import type { YearMonthSeries } from "@/types/trends";
 
 /**
@@ -11,21 +10,26 @@ import type { YearMonthSeries } from "@/types/trends";
  * the spending-pace and monthly-expenses charts. A summary sentence leads; the
  * newest year is the solid primary line and stops at the latest month; hover
  * or focus names the month and every year's value; and an sr-only table gives
- * the same figures by month.
+ * the same figures by month. The month in progress ends the newest line with
+ * a dashed segment and a hollow marker, and says "so far" in the tooltip and
+ * table (#236 chunk 7).
  */
 export function YearMonthLines({
   rows,
   name,
   summary,
+  currentYm,
 }: {
   /** The years to draw, oldest first, as `lib/trends` returns them. */
   rows: YearMonthSeries[];
   /** What the chart shows, for its aria-label and table caption. */
   name: string;
   summary: string;
+  /** The month the page renders in, "YYYY-MM": its period draws and reads "so far" (#236 chunk 7). */
+  currentYm: string;
 }) {
   if (rows.length === 0) return null;
-  const lines = yearLines(rows);
+  const lines = yearLines(rows, currentYm);
 
   return (
     <>
@@ -34,7 +38,7 @@ export function YearMonthLines({
         labels={[...MONTH_AXIS_LABELS]}
         series={lines}
         ariaLabel={`${name}. ${summary}`}
-        detail={(i) => yearMonthDetail(rows, i)}
+        detail={(i) => yearMonthDetail(rows, i, currentYm)}
       />
       <ChartDataTable
         caption={name}
@@ -44,7 +48,7 @@ export function YearMonthLines({
           header: month,
           cells: lines.map((l) => {
             const v = l.values[i];
-            return v === null || v === undefined ? "—" : fmt(v);
+            return v === null || v === undefined ? "—" : yearMonthValue(v, Number(l.key), i, currentYm);
           }),
         }))}
       />

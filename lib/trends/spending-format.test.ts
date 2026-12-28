@@ -11,6 +11,7 @@ import {
   throughSpan,
   yearLines,
   yearMonthDetail,
+  yearMonthValue,
 } from "./spending-format";
 
 const totals = (year: number, fullYear: number, throughMonth: number): YearExpenseTotals => ({
@@ -145,5 +146,31 @@ describe("monthlyExpensesSummary", () => {
 
   it("is empty with no data", () => {
     expect(monthlyExpensesSummary([])).toBe("");
+  });
+});
+
+describe("the month in progress", () => {
+  it("flags the year in progress' line", () => {
+    const lines = yearLines([months(2025, [10, 20]), months(2026, [15])], "2026-01");
+    expect(lines.map((l) => [l.label, l.inProgress])).toEqual([["2026", true], ["2025", false]]);
+    expect(yearLines([months(2026, [15])]).map((l) => l.inProgress)).toEqual([false]);
+  });
+
+  it("says so far for the month in progress only", () => {
+    expect(yearMonthValue(4_200, 2026, 11, "2026-12")).toBe("$4,200 so far");
+    expect(yearMonthValue(4_200, 2025, 11, "2026-12")).toBe("$4,200");
+    expect(yearMonthValue(4_200, 2026, 10, "2026-12")).toBe("$4,200");
+    const rows = [months(2025, [1_000, 2_000]), months(2026, [1_500, 2_500])];
+    expect(yearMonthDetail(rows, 1, "2026-02").detail).toBe("2026 $2,500 so far\n2025 $2,000");
+  });
+
+  it("leaves the month in progress out of the highest month", () => {
+    const rows = [months(2026, [9_000, 17_000, 30_000])];
+    expect(monthlyExpensesSummary(rows, "2026-03")).toBe("Highest month in 2026 so far: February, $17,000.");
+    expect(monthlyExpensesSummary(rows)).toBe("Highest month in 2026 so far: March, $30,000.");
+  });
+
+  it("labels the month in progress when it's the only month", () => {
+    expect(monthlyExpensesSummary([months(2026, [9_000])], "2026-01")).toBe("Only January 2026 so far: $9,000.");
   });
 });

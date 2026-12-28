@@ -2,6 +2,8 @@ import { fmt, fmtSignedPct } from "@/lib/budget";
 import type { LineSeries, PointDetail } from "@/types/charts";
 import type { YearExpenseTotals, YearMonthSeries } from "@/types/trends";
 
+import { isYearInProgress } from "./in-progress";
+
 /**
  * Words for the spending charts (#216 C6–C8; stories 18–21): span names, the
  * year lines' identity, tooltips and one-sentence summaries. Every comparison
@@ -94,26 +96,43 @@ const YEAR_COLORS = ["text-chart-1", "text-chart-2", "text-chart-3"];
  * One line per year for the month-by-month charts (C7, C8), newest first so
  * the year in progress is the solid, primary line and leads the legend.
  * `MultiLineChart` gives each line its own dash pattern in this order, so
- * years differ by shape, not color alone.
+ * years differ by shape, not color alone. The year in progress (`currentYm`)
+ * is flagged, so its last month, the one in progress, draws as "so far"
+ * (#236 chunk 7).
  */
-export function yearLines(rows: YearMonthSeries[]): LineSeries[] {
+export function yearLines(rows: YearMonthSeries[], currentYm?: string): LineSeries[] {
   return [...rows].reverse().map((r, i) => ({
     key: String(r.year),
     label: String(r.year),
     colorClass: YEAR_COLORS[i % YEAR_COLORS.length],
     values: r.values,
+    inProgress: currentYm !== undefined && isYearInProgress(r.year, currentYm),
   }));
+}
+
+/**
+ * Whether `monthIndex` (0 = January) of `year` is the month in progress. The
+ * month charts index January to December, so this is how a cell knows to say
+ * "so far".
+ */
+function isMonthCellInProgress(year: number, monthIndex: number, currentYm?: string): boolean {
+  return currentYm !== undefined && isYearInProgress(year, currentYm) && monthIndex === Number(currentYm.slice(5, 7)) - 1;
+}
+
+/** One month's value for a year, with "so far" for the month in progress: "$4,200 so far". */
+export function yearMonthValue(value: number, year: number, monthIndex: number, currentYm?: string): string {
+  return `${fmt(value)}${isMonthCellInProgress(year, monthIndex, currentYm) ? " so far" : ""}`;
 }
 
 /**
  * Hover/focus text for one month across the years (C7, C8): the month's
  * name, then each year's value, newest first. A month that hasn't happened
- * yet is left out.
+ * yet is left out, and the month in progress says "so far" (#236 chunk 7).
  */
-export function yearMonthDetail(rows: YearMonthSeries[], monthIndex: number): PointDetail {
+export function yearMonthDetail(rows: YearMonthSeries[], monthIndex: number, currentYm?: string): PointDetail {
   const lines = [...rows].reverse().flatMap((r) => {
     const v = r.values[monthIndex];
-    return v === null || v === undefined ? [] : [`${r.year} ${fmt(v)}`];
+    return v === null || v === undefined ? [] : [`${r.year} ${yearMonthValue(v, r.year, monthIndex, currentYm)}`];
   });
   return { title: MONTHS_LONG[monthIndex], detail: lines.length > 0 ? lines.join("\n") : "No data" };
 }
@@ -146,12 +165,21 @@ export function spendingPaceSummary(rows: YearMonthSeries[]): string {
 /**
  * One sentence that points at the latest year's biggest month (C8), so an
  * unusual month stands out in words too: "Highest month in 2026 so far:
- * January, $17,000." Empty when there is no data.
+ * January, $17,000." The month in progress (`currentYm`, #236 chunk 7) is
+ * left out, since a part-month can't fairly be called high or low, unless it
+ * is the only month there is; then it's labelled "so far". Empty when there
+ * is no data.
  */
-export function monthlyExpensesSummary(rows: YearMonthSeries[]): string {
+export function monthlyExpensesSummary(rows: YearMonthSeries[], currentYm?: string): string {
   const latest = latestMonth(rows);
   if (!latest) return "";
+  const { year } = latest.row;
   const present = latest.row.values.flatMap((v, i) => (v === null ? [] : [{ v, i }]));
-  const top = present.reduce((best, p) => (p.v > best.v ? p : best));
-  return `Highest month in ${latest.row.year} so far: ${MONTHS_LONG[top.i]}, ${fmt(top.v)}.`;
+  const finished = present.filter((p) => !isMonthCellInProgress(year, p.i, currentYm));
+  if (finished.length === 0) {
+    const only = present[0];
+    return `Only ${MONTHS_LONG[only.i]} ${year} so far: ${fmt(only.v)}.`;
+  }
+  const top = finished.reduce((best, p) => (p.v > best.v ? p : best));
+  return `Highest month in ${year} so far: ${MONTHS_LONG[top.i]}, ${fmt(top.v)}.`;
 }

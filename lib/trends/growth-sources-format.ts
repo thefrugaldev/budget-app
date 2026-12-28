@@ -2,6 +2,7 @@ import { fmt, fmtSigned, formatMonthSpan, monthLabel, monthShortYear } from "@/l
 import type { PointDetail } from "@/types/charts";
 import type { GrowthPeriod, GrowthSource, TrendsRange } from "@/types/trends";
 
+import { isMonthInProgress, soFar } from "./in-progress";
 import { rangeSpanWords } from "./range";
 
 /**
@@ -33,6 +34,16 @@ export function growthPeriodName(source: GrowthSource, period: GrowthPeriod): st
   return isFullYear(source) ? source.key : formatMonthSpan(source.fromYm, source.toYm);
 }
 
+/**
+ * The period's name, with "so far" when it runs into the month in progress
+ * (#236 chunk 7): "2026 so far", "December 2026 so far", "12 months to
+ * December 2026 so far". Without `currentYm`, the plain name.
+ */
+export function growthPeriodNameSoFar(source: GrowthSource, period: GrowthPeriod, currentYm?: string): string {
+  const name = growthPeriodName(source, period);
+  return currentYm ? soFar(name, isMonthInProgress(source.toYm, currentYm)) : name;
+}
+
 /** "Net worth up $8,000" / "Net worth down $1,500" / "No change in net worth". */
 function changeWords(change: number): string {
   if (change === 0) return "No change in net worth";
@@ -40,9 +51,9 @@ function changeWords(change: number): string {
 }
 
 /** Hover/focus text for one column: the period, then the change and its two halves. */
-export function growthSourceDetail(source: GrowthSource, period: GrowthPeriod): PointDetail {
+export function growthSourceDetail(source: GrowthSource, period: GrowthPeriod, currentYm?: string): PointDetail {
   return {
-    title: growthPeriodName(source, period),
+    title: growthPeriodNameSoFar(source, period, currentYm),
     detail: [
       changeWords(source.change),
       `${SAVED_LABEL} ${fmtSigned(source.saved)}`,
@@ -73,17 +84,19 @@ function splitWords(source: Pick<GrowthSource, "change" | "saved" | "market">): 
  *     aren't summed.
  *   - Yearly takes no range and stays one sentence.
  *
- * Empty when there are no periods. Pure.
+ * The latest period says "so far" when it runs into the month in progress
+ * (`currentYm`, #236 chunk 7). Empty when there are no periods. Pure.
  */
 export function growthSourcesSummary(
   sources: GrowthSource[],
   period: GrowthPeriod,
   range: TrendsRange = "all",
+  currentYm?: string,
 ): string {
   const first = sources[0];
   const latest = sources.at(-1);
   if (!first || !latest) return "";
-  const head = `${growthPeriodName(latest, period)}: ${splitWords(latest)}.`;
+  const head = `${growthPeriodNameSoFar(latest, period, currentYm)}: ${splitWords(latest)}.`;
   if (sources.length < 2 || period === "yearly") return head;
 
   if (period === "rolling12") return `${head} ${growthPeriodName(first, period)}: ${splitWords(first)}.`;
