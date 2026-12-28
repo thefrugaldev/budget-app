@@ -74,7 +74,10 @@ export default async function TrendsPage() {
   // The same monthly series the Net worth page's trajectory draws (story 8),
   // and the same spent/saved bucketing Pulse uses.
   const series = monthlyNetWorthSeries(accounts, snapshots);
-  const flows = monthlyFlows(transactions, categories, currentMonthKey());
+  // The month in progress: its month (and year, on year charts) draws and
+  // reads "so far" (#236 chunk 7). Worked out once here, not in each chart.
+  const currentYm = currentMonthKey();
+  const flows = monthlyFlows(transactions, categories, currentYm);
   const coverage = trendsCoverage(series, flows);
   // Saved ÷ gross income per year, with the same income math as Pulse (story 24).
   const rates = savingsRateByYear(
@@ -106,7 +109,7 @@ export default async function TrendsPage() {
               controls={controlsFor(chart.id, chart.title, coverage, series, flows)}
               footnote={chart.footnote}
             >
-              {chartFor(chart.id, series, flows, rates)}
+              {chartFor(chart.id, series, flows, rates, currentYm)}
             </TrendsChartCard>
           ))}
         </TrendsSection>
@@ -121,56 +124,57 @@ function chartFor(
   series: NetWorthPoint[],
   flows: MonthlyTrendPoint[],
   rates: YearSavingsRate[],
+  currentYm: string,
 ): ReactNode {
   switch (id) {
     case "C1":
       // Reads its range from the URL, so it needs a Suspense boundary.
       return (
         <Suspense fallback={null}>
-          <NetWorthOverTime series={series} />
+          <NetWorthOverTime series={series} currentYm={currentYm} />
         </Suspense>
       );
     case "C2":
       // Reads its range from the URL.
       return (
         <Suspense fallback={null}>
-          <MonthlyNetWorthChange series={series} />
+          <MonthlyNetWorthChange series={series} currentYm={currentYm} />
         </Suspense>
       );
     case "C3":
       // Reads its month and years-back from the URL, so it needs a Suspense boundary.
       return (
         <Suspense fallback={null}>
-          <SameMonthEachYear series={series} />
+          <SameMonthEachYear series={series} currentYm={currentYm} />
         </Suspense>
       );
     case "C4-C5":
       // Reads its period and range from the URL, so it needs a Suspense boundary too.
       return (
         <Suspense fallback={null}>
-          <GrowthSources series={series} flows={flows} />
+          <GrowthSources series={series} flows={flows} currentYm={currentYm} />
         </Suspense>
       );
     case "C6":
       // Reads its "Compare Jan through" month from the URL.
       return (
         <Suspense fallback={null}>
-          <ExpensesPerYear flows={flows} />
+          <ExpensesPerYear flows={flows} currentYm={currentYm} />
         </Suspense>
       );
     case "C7":
-      return <SpendingPace flows={flows} />;
+      return <SpendingPace flows={flows} currentYm={currentYm} />;
     case "C8":
-      return <MonthlyExpensesByYear flows={flows} />;
+      return <MonthlyExpensesByYear flows={flows} currentYm={currentYm} />;
     case "C9":
       // Reads its range from the URL.
       return (
         <Suspense fallback={null}>
-          <RollingSavedVsSpent flows={flows} />
+          <RollingSavedVsSpent flows={flows} currentYm={currentYm} />
         </Suspense>
       );
     case "C10":
-      return <SavingsRateByYear rows={rates} />;
+      return <SavingsRateByYear rows={rates} currentYm={currentYm} />;
     default:
       return null;
   }

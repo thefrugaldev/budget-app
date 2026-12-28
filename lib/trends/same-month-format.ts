@@ -2,6 +2,8 @@ import { fmt, fmtSigned, fmtSignedPct, monthLabel } from "@/lib/budget";
 import type { PointDetail } from "@/types/charts";
 import type { SameMonthComparison, SameMonthRow } from "@/types/trends";
 
+import { isMonthInProgress, soFar } from "./in-progress";
+
 /**
  * Words for the same-month chart (#216 C3, stories 14–15): the growth-since
  * figures its table and tooltips show, and the note that explains a fallback
@@ -24,10 +26,12 @@ export function growthSincePercent(row: SameMonthRow): string {
 /**
  * Hover/focus text for one year's column: the month and its net worth, then
  * growth from it to the compared month (the anchor row says it is the one
- * being compared).
+ * being compared). The month in progress reads "December 2026 so far" (#236
+ * chunk 7).
  */
-export function sameMonthPointDetail(row: SameMonthRow, anchorYm: string): PointDetail {
-  const title = `${monthLabel(row.ym)} · ${fmt(row.net)}`;
+export function sameMonthPointDetail(row: SameMonthRow, anchorYm: string, currentYm?: string): PointDetail {
+  const inProgress = currentYm !== undefined && isMonthInProgress(row.ym, currentYm);
+  const title = `${soFar(monthLabel(row.ym), inProgress)} · ${fmt(row.net)}`;
   if (row.ym === anchorYm) return { title, detail: "The month being compared" };
   return {
     title,

@@ -7,6 +7,10 @@ describe("netWorthPointDetail", () => {
     expect(netWorthPointDetail({ ym: "2026-06", net: 1500 }, undefined).title).toBe("June 2026 · $1,500");
   });
 
+  it("titles the month in progress so far", () => {
+    expect(netWorthPointDetail({ ym: "2026-12", net: 1500 }, undefined, true).title).toBe("December 2026 so far · $1,500");
+  });
+
   it("marks the first month, which has nothing to compare with", () => {
     expect(netWorthPointDetail({ ym: "2019-05", net: 100 }, undefined).detail).toBe("First recorded month");
   });

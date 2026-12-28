@@ -34,14 +34,22 @@ export type ChartSeries = {
  */
 export type AxisFormat = (value: number, digits: number) => string;
 
-/** One line of a multi-series line chart: one value per x slot (`null` = no value, the line breaks). */
-export type LineSeries = ChartSeries & { values: (number | null)[] };
+/**
+ * One line of a multi-series line chart: one value per x slot (`null` = no
+ * value, the line breaks). `inProgress` says its last value is a period still
+ * in progress (#236 chunk 7): the segment into it is dashed and its marker
+ * hollow.
+ */
+export type LineSeries = ChartSeries & { values: (number | null)[]; inProgress?: boolean };
 
-/** One x-axis group of a column chart: a label and one value per series (`null` = no value). */
-export type ColumnGroup = { label: string; values: (number | null)[] };
+/**
+ * One x-axis group of a column chart: a label and one value per series (`null`
+ * = no value). `inProgress` draws its columns as "so far" (#236 chunk 7).
+ */
+export type ColumnGroup = { label: string; values: (number | null)[]; inProgress?: boolean };
 
-/** One column of a diverging (up/down) chart. */
-export type SignedColumn = { label: string; value: number };
+/** One column of a diverging (up/down) chart; `inProgress` draws it as "so far". */
+export type SignedColumn = { label: string; value: number; inProgress?: boolean };
 
 /**
  * The plot geometry `ColumnPlot` hands its marks: where each group sits and how

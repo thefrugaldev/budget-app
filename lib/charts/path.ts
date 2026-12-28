@@ -52,6 +52,23 @@ export function gappedLinePath(points: readonly (Point | null)[]): string {
   return runs.map(linePath).join(" ");
 }
 
+/**
+ * A line split before its last defined point, for a series whose last value
+ * is a period still in progress (#236 chunk 7): `settled` is every point but
+ * that one (nulls kept, for `gappedLinePath`), and `last` is the segment into
+ * it, drawn dashed by the caller. `last` is `null` when there's no defined
+ * point just before it to join, so a lone point stays a marker only.
+ */
+export function splitLastSegment(points: readonly (Point | null)[]): {
+  settled: (Point | null)[];
+  last: [Point, Point] | null;
+} {
+  const end = points.findLastIndex((p) => p !== null);
+  if (end < 0) return { settled: [...points], last: null };
+  const before = end > 0 ? points[end - 1] : null;
+  return { settled: points.slice(0, end), last: before ? [before, points[end] as Point] : null };
+}
+
 // Stroke patterns that tell lines apart by shape, not color alone: solid,
 // dashed, dotted, dash-dot. Cycles past four series.
 const DASHES = [undefined, "6 4", "1.5 3.5", "8 3 1.5 3"] as const;

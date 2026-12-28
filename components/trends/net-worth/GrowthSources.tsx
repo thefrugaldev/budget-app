@@ -14,12 +14,13 @@ import {
   TRENDS_PARAMS,
   growthDefaultRange,
   growthPeriodLabel,
-  growthPeriodName,
+  growthPeriodNameSoFar,
   growthRangeOptions,
   growthRangeWindow,
   growthSourceDetail,
   growthSources,
   growthSourcesSummary,
+  isMonthInProgress,
   parsePeriodParam,
 } from "@/lib/trends";
 import type { MonthlyTrendPoint } from "@/types/budget";
@@ -45,13 +46,20 @@ const CHANGE_SERIES: ChartSeries = { key: "change", label: CHANGE_LABEL, colorCl
  * Monthly and Rolling 12 also take a Range from the URL (#236 chunk 6; 3Y and
  * 5Y by default), which trims the columns, summary and table; Yearly always
  * draws every year.
+ *
+ * The period running into the month in progress (this year, this month, or
+ * the 12 months to it; #236 chunk 7) draws light inside a dashed outline and
+ * says "so far" in its tooltip, table row and the summary.
  */
 export function GrowthSources({
   series,
   flows,
+  currentYm,
 }: {
   series: NetWorthPoint[];
   flows: MonthlyTrendPoint[];
+  /** The month the page renders in, "YYYY-MM": its period draws and reads "so far" (#236 chunk 7). */
+  currentYm: string;
 }) {
   const [raw] = useSearchParam(TRENDS_PARAMS.period);
   const period = parsePeriodParam(raw);
@@ -64,19 +72,23 @@ export function GrowthSources({
   const sources = growthRangeWindow(all, period, range);
   if (sources.length === 0) return null;
 
-  const summary = growthSourcesSummary(sources, period, range);
+  const summary = growthSourcesSummary(sources, period, range, currentYm);
 
   return (
     <>
       <p className="mb-3 text-sm text-muted-foreground tabular-nums">{summary}</p>
       <StackedColumns
-        groups={sources.map((s) => ({ label: growthPeriodLabel(s, period), values: [s.saved, s.market] }))}
+        groups={sources.map((s) => ({
+          label: growthPeriodLabel(s, period),
+          values: [s.saved, s.market],
+          inProgress: isMonthInProgress(s.toYm, currentYm),
+        }))}
         series={SERIES}
         ariaLabel={`Where net worth growth came from. ${summary}`}
         showTotal
         xTicks={period === "yearly" ? undefined : yearTicks(sources.map((s) => s.toYm))}
         totalLabel={CHANGE_LABEL}
-        formatGroup={(_, i) => growthSourceDetail(sources[i], period)}
+        formatGroup={(_, i) => growthSourceDetail(sources[i], period, currentYm)}
       />
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
         <ChartLegend series={SERIES} />
@@ -87,7 +99,7 @@ export function GrowthSources({
         columns={["Period", SAVED_LABEL, MARKET_LABEL, CHANGE_LABEL]}
         rows={sources.map((s) => ({
           key: s.key,
-          header: growthPeriodName(s, period),
+          header: growthPeriodNameSoFar(s, period, currentYm),
           cells: [fmtSigned(s.saved), fmtSigned(s.market), fmtSigned(s.change)],
         }))}
       />

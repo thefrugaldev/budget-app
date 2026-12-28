@@ -8,13 +8,14 @@ import { YearMonthLines } from "./YearMonthLines";
  * this year against the same month in the two years before, so an unusual
  * month stands out. Same three years as the spending-pace chart beside it.
  */
-export function MonthlyExpensesByYear({ flows }: { flows: MonthlyTrendPoint[] }) {
+export function MonthlyExpensesByYear({ flows, currentYm }: { flows: MonthlyTrendPoint[]; currentYm: string }) {
   const rows = monthlyExpensesByYear(flows, 3);
   return (
     <YearMonthLines
+      currentYm={currentYm}
       rows={rows}
       name="Monthly expenses, by year"
-      summary={monthlyExpensesSummary(rows)}
+      summary={monthlyExpensesSummary(rows, currentYm)}
     />
   );
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { YearSavingsRate } from "@/types/trends";
 
 import {
+  rollingPeriodName,
   rollingFlowsDetail,
   rollingFlowsSummary,
   savingsRateDetail,
@@ -101,5 +102,16 @@ describe("savingsRateSummary", () => {
   it("says when the latest year has no income yet, and is empty with no years", () => {
     expect(savingsRateSummary([rate(2026, 1_000, 0)])).toBe("2026 so far: no income recorded yet.");
     expect(savingsRateSummary([])).toBe("");
+  });
+});
+
+describe("rolling 12 so far", () => {
+  const point = (ym: string) => ({ ym, spent: 100, saved: 300 });
+
+  it("names the 12 months to the month in progress so far", () => {
+    expect(rollingPeriodName(point("2026-12"), "2026-12")).toBe("12 months to December 2026 so far");
+    expect(rollingPeriodName(point("2026-11"), "2026-12")).toBe("12 months to November 2026");
+    expect(rollingFlowsDetail(point("2026-12"), "2026-12").title).toBe("12 months to December 2026 so far");
+    expect(rollingFlowsSummary([point("2026-12")], "all", "2026-12")).toMatch(/^12 months to December 2026 so far: /);
   });
 });

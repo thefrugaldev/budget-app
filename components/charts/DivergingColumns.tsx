@@ -5,6 +5,7 @@ import { direction, directionLabel, spanRect } from "@/lib/charts/columns";
 import type { AxisFormat, PointDetail, SignedColumn, XTick } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
+import { IN_PROGRESS_COLUMN } from "./in-progress-mark";
 
 /**
  * One signed column per period, up from the zero line for a gain and down for
@@ -15,6 +16,9 @@ import { ColumnPlot } from "./ColumnPlot";
  * says it in words ("Up $1,200", "Down $300"). The colors are the caller's
  * choice of tokens, defaulting to the identity chart tones rather than signal
  * colors, which mean progress against a target.
+ *
+ * A column flagged `inProgress` (the month so far) is drawn light inside a
+ * dashed outline, so it isn't read as a finished month (#236 chunk 7).
  */
 export function DivergingColumns({
   data,
@@ -74,6 +78,7 @@ export function DivergingColumns({
               height={r.height}
               rx={Math.min(2, width / 4)}
               className={`fill-current ${dir === "up" ? upClassName : downClassName}`}
+              {...(c.inProgress ? IN_PROGRESS_COLUMN : {})}
             />
           );
         });

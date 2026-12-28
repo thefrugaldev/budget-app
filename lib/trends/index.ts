@@ -15,6 +15,7 @@
  *   - catalog.ts         the page's sections and charts: titles, one-liners, requirements
  *   - net-worth-format.ts  words for net worth over time and monthly change: range summaries (C1, C2)
  *   - range.ts           the 1Y / 3Y / 5Y / All window for month-by-month charts
+ *   - in-progress.ts     the month and year in progress, and "so far" wording
  *   - params.ts          URL params for the per-chart controls
  */
 export { monthlyFlows } from "./monthly-flows";
@@ -30,6 +31,7 @@ export {
   throughSpan,
   yearLines,
   yearMonthDetail,
+  yearMonthValue,
 } from "./spending-format";
 export { rollingFlows, savingsRateByYear } from "./saving";
 export {
@@ -38,6 +40,7 @@ export {
   SAVINGS_RATE_LABEL,
   rollingFlowsDetail,
   rollingFlowsSummary,
+  rollingPeriodName,
   savingsRateDetail,
   savingsRateSummary,
 } from "./saving-format";
@@ -57,10 +60,12 @@ export {
   SAVED_LABEL,
   growthPeriodLabel,
   growthPeriodName,
+  growthPeriodNameSoFar,
   growthSourceDetail,
   growthSourcesSummary,
 } from "./growth-sources-format";
 export { chartAvailability, trendsCoverage } from "./coverage";
+export { isMonthInProgress, isYearInProgress, soFar } from "./in-progress";
 export { TRENDS_SECTIONS } from "./catalog";
 export {
   CHANGE_DEFAULT_RANGE,

@@ -3,6 +3,7 @@ import type { MonthlyTrendPoint } from "@/types/budget";
 import type { PointDetail } from "@/types/charts";
 import type { TrendsRange, YearSavingsRate } from "@/types/trends";
 
+import { isMonthInProgress, soFar } from "./in-progress";
 import { rangeStartWords } from "./range";
 
 /**
@@ -24,10 +25,16 @@ function gapWords(point: MonthlyTrendPoint): string {
   return `${fmt(Math.abs(gap))} more ${gap > 0 ? "saved than spent" : "spent than saved"}`;
 }
 
+/** "12 months to December 2026", with "so far" when it ends in the month in progress (#236 chunk 7). */
+export function rollingPeriodName(point: MonthlyTrendPoint, currentYm?: string): string {
+  const name = `12 months to ${monthLabel(point.ym)}`;
+  return currentYm ? soFar(name, isMonthInProgress(point.ym, currentYm)) : name;
+}
+
 /** Hover/focus text for one month of the rolling totals (C9). */
-export function rollingFlowsDetail(point: MonthlyTrendPoint): PointDetail {
+export function rollingFlowsDetail(point: MonthlyTrendPoint, currentYm?: string): PointDetail {
   return {
-    title: `12 months to ${monthLabel(point.ym)}`,
+    title: rollingPeriodName(point, currentYm),
     detail: [`Saved ${fmt(point.saved)}`, `Spent ${fmt(point.spent)}`, gapWords(point)].join("\n"),
   };
 }
@@ -37,13 +44,18 @@ export function rollingFlowsDetail(point: MonthlyTrendPoint): PointDetail {
  * the window drawn (C9; #236 story 15): "12 months to June 2026: $X saved and
  * $Y spent, $Z more saved than spent. 3 years earlier it was …". For All, or a
  * range covering the whole history, the start is named by its month. `points`
- * is the window, oldest first; a single point has no start to compare.
+ * is the window, oldest first; a single point has no start to compare. The
+ * latest period says "so far" when it ends in the month in progress.
  */
-export function rollingFlowsSummary(points: MonthlyTrendPoint[], range: TrendsRange = "all"): string {
+export function rollingFlowsSummary(
+  points: MonthlyTrendPoint[],
+  range: TrendsRange = "all",
+  currentYm?: string,
+): string {
   const latest = points.at(-1);
   if (!latest) return "";
   const head =
-    `12 months to ${monthLabel(latest.ym)}: ${fmt(latest.saved)} saved and ` +
+    `${rollingPeriodName(latest, currentYm)}: ${fmt(latest.saved)} saved and ` +
     `${fmt(latest.spent)} spent, ${gapWords(latest)}.`;
   const first = points[0];
   if (points.length < 2) return head;

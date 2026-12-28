@@ -45,6 +45,15 @@ describe("monthlyChangeSummary", () => {
     expect(monthlyChangeSummary([c("2026-12", 500)], "1y")).toBe("1 up month and 0 down months over the last year.");
   });
 
+  it("leaves the month in progress out of the count, and says so", () => {
+    const changes = [c("2026-10", 500), c("2026-11", 300), c("2026-12", -6_000)];
+    expect(monthlyChangeSummary(changes, "1y", "2026-12")).toBe(
+      "2 up months and 0 down months over the last year, not counting December 2026 so far.",
+    );
+    // A window that ends before the month in progress counts everything.
+    expect(monthlyChangeSummary(changes, "1y", "2027-01")).toBe("2 up months and 1 down month over the last year.");
+  });
+
   it("dates All from the month before the first change", () => {
     expect(monthlyChangeSummary([c("2019-06", 500), c("2019-07", 0)], "all")).toBe(
       "1 up month and 0 down months since May 2019.",
