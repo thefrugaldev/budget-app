@@ -4,6 +4,7 @@ import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { ChartLegend } from "@/components/charts/ChartLegend";
 import { StackedColumns } from "@/components/charts/StackedColumns";
 import { useSearchParam } from "@/hooks/useSearchParam";
+import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmtSigned } from "@/lib/budget";
 import { yearTicks } from "@/lib/charts/year-ticks";
 import {
@@ -11,8 +12,11 @@ import {
   MARKET_LABEL,
   SAVED_LABEL,
   TRENDS_PARAMS,
+  growthDefaultRange,
   growthPeriodLabel,
   growthPeriodName,
+  growthRangeOptions,
+  growthRangeWindow,
   growthSourceDetail,
   growthSources,
   growthSourcesSummary,
@@ -37,6 +41,10 @@ const CHANGE_SERIES: ChartSeries = { key: "change", label: CHANGE_LABEL, colorCl
  * (`PeriodControl`). A gain stacks above zero and a loss below, a rule marks
  * the net change, and the tooltip, summary and sr-only table give every amount
  * signed in words. The split starts with budget history (2020).
+ *
+ * Monthly and Rolling 12 also take a Range from the URL (#236 chunk 6; 3Y and
+ * 5Y by default), which trims the columns, summary and table; Yearly always
+ * draws every year.
  */
 export function GrowthSources({
   series,
@@ -47,10 +55,16 @@ export function GrowthSources({
 }) {
   const [raw] = useSearchParam(TRENDS_PARAMS.period);
   const period = parsePeriodParam(raw);
-  const sources = growthSources(series, flows, period);
+  const all = growthSources(series, flows, period);
+  const [range] = useTrendsRange(
+    TRENDS_PARAMS.growthRange,
+    growthRangeOptions(all, period),
+    growthDefaultRange(period),
+  );
+  const sources = growthRangeWindow(all, period, range);
   if (sources.length === 0) return null;
 
-  const summary = growthSourcesSummary(sources, period);
+  const summary = growthSourcesSummary(sources, period, range);
 
   return (
     <>

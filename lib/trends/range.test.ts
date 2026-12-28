@@ -5,6 +5,7 @@ import { shiftMonth } from "@/lib/budget";
 import {
   TRENDS_RANGES,
   rangeLabel,
+  rangeMonths,
   rangeOptions,
   rangeSpanWords,
   rangeStartWords,
@@ -50,9 +51,38 @@ describe("rangeWindow", () => {
   });
 });
 
+describe("rangeMonths", () => {
+  const changes = months("2026-12", 91); // Jun 2019 … Dec 2026
+
+  it("keeps exactly 12 × N months of changes, ending at the newest", () => {
+    const w = rangeMonths(changes, "3y");
+    expect(w[0].ym).toBe("2024-01");
+    expect(w.at(-1)?.ym).toBe("2026-12");
+    expect(w).toHaveLength(36);
+    expect(rangeMonths(changes, "1y")).toHaveLength(12);
+    expect(rangeMonths(changes, "5y")).toHaveLength(60);
+  });
+
+  it("returns the whole series for All or a range longer than the history", () => {
+    expect(rangeMonths(changes, "all")).toBe(changes);
+    const short = months("2026-12", 30);
+    expect(rangeMonths(short, "3y")).toEqual(short);
+  });
+
+  it("is empty for an empty series", () => {
+    expect(rangeMonths([], "3y")).toEqual([]);
+  });
+});
+
 describe("rangeOptions", () => {
   it("offers every range when history is longer than five years", () => {
     expect(rangeOptions(months("2026-12", 92))).toEqual(["1y", "3y", "5y", "all"]);
+  });
+
+  it("judges each preset by the chart's own window", () => {
+    // 36 changes are exactly 3 years: 3Y by months draws everything.
+    expect(rangeOptions(months("2026-12", 36), rangeMonths)).toEqual(["1y", "all"]);
+    expect(rangeOptions(months("2026-12", 37), rangeMonths)).toEqual(["1y", "3y", "all"]);
   });
 
   it("leaves out ranges that would show the same as All", () => {

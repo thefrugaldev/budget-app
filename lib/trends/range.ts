@@ -33,12 +33,32 @@ export function rangeWindow<T extends { ym: string }>(series: T[], range: Trends
 }
 
 /**
+ * The trailing window of a series of monthly *changes* (each point is the
+ * change into its month, oldest first) for `range`: the last 12 × N months,
+ * so a 3-year window holds exactly 36 changes and their sum is the change
+ * over those 3 years (#236 chunk 6). `rangeWindow` keeps one more point,
+ * which is right for levels, where the first point is the window's start.
+ * A range longer than the history returns the whole series, and All always
+ * does.
+ */
+export function rangeMonths<T extends { ym: string }>(series: T[], range: TrendsRange): T[] {
+  const newest = series.at(-1);
+  if (!newest || range === "all") return series;
+  const after = shiftMonth(newest.ym, -12 * RANGE_YEARS[range]);
+  return series.filter((p) => p.ym > after);
+}
+
+/**
  * The ranges worth offering for `series`: each preset whose window is shorter
  * than All, then All. A preset that would draw the same as All does nothing,
- * so it's left out (story 14).
+ * so it's left out (story 14). `window` is how the chart trims the series:
+ * `rangeWindow` (the default) or `rangeMonths`.
  */
-export function rangeOptions(series: { ym: string }[]): TrendsRange[] {
-  return TRENDS_RANGES.filter((r) => r === "all" || rangeWindow(series, r).length < series.length);
+export function rangeOptions<T extends { ym: string }>(
+  series: T[],
+  window: (series: T[], range: TrendsRange) => T[] = rangeWindow,
+): TrendsRange[] {
+  return TRENDS_RANGES.filter((r) => r === "all" || window(series, r).length < series.length);
 }
 
 /**

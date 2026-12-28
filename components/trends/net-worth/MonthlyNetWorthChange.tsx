@@ -3,10 +3,18 @@
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { ChartLegend } from "@/components/charts/ChartLegend";
 import { DivergingColumns } from "@/components/charts/DivergingColumns";
+import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { direction, directionLabel } from "@/lib/charts/columns";
 import { yearTicks } from "@/lib/charts/year-ticks";
-import { monthlyNetWorthChange } from "@/lib/trends";
+import {
+  CHANGE_DEFAULT_RANGE,
+  TRENDS_PARAMS,
+  monthlyChangeSummary,
+  monthlyNetWorthChange,
+  rangeMonths,
+  rangeOptions,
+} from "@/lib/trends";
 import type { NetWorthChange } from "@/types/trends";
 import type { NetWorthPoint } from "@/types/net-worth";
 
@@ -25,16 +33,18 @@ function changeWords(change: number): string {
  * rests on color: the column's side of zero shows it, and the tooltip, point
  * labels, the up/down count and the sr-only table all say "Up" or "Down" in
  * words. The legend names the two colors.
+ *
+ * The Range in the URL (#236 chunk 6) opens on 3 years, so the columns stay
+ * wide enough to read as history grows. It keeps exactly 12 × N months, and
+ * the summary, columns and table all cover just those.
  */
 export function MonthlyNetWorthChange({ series }: { series: NetWorthPoint[] }) {
-  const changes: NetWorthChange[] = monthlyNetWorthChange(series);
+  const all: NetWorthChange[] = monthlyNetWorthChange(series);
+  const [range] = useTrendsRange(TRENDS_PARAMS.changeRange, rangeOptions(all, rangeMonths), CHANGE_DEFAULT_RANGE);
+  const changes = rangeMonths(all, range);
   if (changes.length === 0) return null;
 
-  const up = changes.filter((c) => direction(c.change) === "up").length;
-  const down = changes.filter((c) => direction(c.change) === "down").length;
-  const summary =
-    `${up} up month${up === 1 ? "" : "s"} and ${down} down month${down === 1 ? "" : "s"} ` +
-    `since ${monthLabel(series[0].ym)}.`;
+  const summary = monthlyChangeSummary(changes, range);
 
   return (
     <>

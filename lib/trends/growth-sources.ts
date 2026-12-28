@@ -1,8 +1,9 @@
 import type { MonthlyTrendPoint } from "@/types/budget";
 import type { NetWorthPoint } from "@/types/net-worth";
-import type { GrowthPeriod, GrowthSource } from "@/types/trends";
+import type { GrowthPeriod, GrowthSource, TrendsRange } from "@/types/trends";
 
 import { monthlyNetWorthChange } from "./net-worth";
+import { rangeMonths, rangeOptions, rangeWindow } from "./range";
 
 /**
  * Where net-worth growth came from (#216 C4, C5; stories 16, 17). Each period's
@@ -60,4 +61,30 @@ function combine(key: string, months: GrowthSource[]): GrowthSource {
     saved,
     market: change - saved,
   };
+}
+
+type Keyed = { ym: string; source: GrowthSource };
+
+/**
+ * How each period trims to a Range (#236 chunk 6). Monthly periods are single
+ * months of change, so 3Y keeps exactly 36 (`rangeMonths`). A rolling 12 reads
+ * like a level, as Saved vs. spent does, so 3Y keeps both ends (`rangeWindow`).
+ * Yearly takes no range.
+ */
+function windowFor(period: Exclude<GrowthPeriod, "yearly">) {
+  return period === "monthly" ? rangeMonths<Keyed> : rangeWindow<Keyed>;
+}
+
+const keyed = (sources: GrowthSource[]): Keyed[] => sources.map((source) => ({ ym: source.toYm, source }));
+
+/** The periods to draw for `range`, oldest first; Yearly always draws them all. */
+export function growthRangeWindow(sources: GrowthSource[], period: GrowthPeriod, range: TrendsRange): GrowthSource[] {
+  if (period === "yearly") return sources;
+  return windowFor(period)(keyed(sources), range).map((k) => k.source);
+}
+
+/** The ranges worth offering for `period`'s periods; Yearly offers only All, so it shows no control. */
+export function growthRangeOptions(sources: GrowthSource[], period: GrowthPeriod): TrendsRange[] {
+  if (period === "yearly") return ["all"];
+  return rangeOptions(keyed(sources), windowFor(period));
 }
