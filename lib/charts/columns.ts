@@ -54,6 +54,22 @@ export function spanRect(
 }
 
 /**
+ * The horizontal extent of a reference marker drawn across one column (#236
+ * chunk 9): the column's own width plus `overhang` px on each side (charts
+ * draw at their real width, so viewBox units are pixels), so the ends sit on
+ * the card and read against it whatever the column's fill. Returns `{ x1, x2 }`
+ * for an SVG `<line>`.
+ */
+export function referenceSpan(
+  barX: number,
+  barWidth: number,
+  overhang = 6,
+): { x1: number; x2: number } {
+  const extra = Math.max(0, overhang);
+  return { x1: barX - extra, x2: barX + barWidth + extra };
+}
+
+/**
  * Stacks signed values from zero: positives pile upward and negatives
  * downward, each from the end of the last segment of its own sign. So a +3
  * "saved" segment and a −1 "market" segment sit on opposite sides of the zero

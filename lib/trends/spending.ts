@@ -47,6 +47,29 @@ export function expensesByYear(
 }
 
 /**
+ * Where Expenses per year marks a year's Jan–through-month total (#236 chunk 9,
+ * stories 36, 37), or `null` for no marker. The column is the full year, so
+ * the marker only earns its place where it says something the column doesn't:
+ *
+ *   - none at all when `throughMonth` is December (it would equal the column);
+ *   - none on the latest year when the span covers every month it has
+ *     recorded (`lastYm`), since its column already is that total;
+ *   - none on the first year when the span ends before its first recorded
+ *     month (`firstYm`), which would read as a $0 spend rather than no data.
+ */
+export function throughReference(
+  row: YearExpenseTotals,
+  throughMonth: number,
+  firstYm: string,
+  lastYm: string,
+): number | null {
+  if (throughMonth >= 12) return null;
+  if (row.year === yearOf(lastYm) && throughMonth >= monthOf(lastYm)) return null;
+  if (row.year === yearOf(firstYm) && throughMonth < monthOf(firstYm)) return null;
+  return row.throughMonth;
+}
+
+/**
  * Month-by-month expenses for each of the last `yearCount` years (all years
  * when omitted), January-indexed. Months after the series' last month are
  * `null`; months before the series' first month are `0` (C8, story 25).

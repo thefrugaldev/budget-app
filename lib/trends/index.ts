@@ -19,7 +19,12 @@
  *   - params.ts          URL params for the per-chart controls
  */
 export { monthlyFlows } from "./monthly-flows";
-export { expensesByYear, monthlyExpensesByYear, runningExpensesByYear } from "./spending";
+export {
+  expensesByYear,
+  monthlyExpensesByYear,
+  runningExpensesByYear,
+  throughReference,
+} from "./spending";
 export {
   FULL_YEAR_LABEL,
   MONTH_AXIS_LABELS,
@@ -27,7 +32,6 @@ export {
   expensesByYearSummary,
   monthlyExpensesSummary,
   spendingPaceSummary,
-  throughSeriesLabel,
   throughSpan,
   yearLines,
   yearMonthDetail,

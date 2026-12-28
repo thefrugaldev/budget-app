@@ -27,23 +27,20 @@ export function throughSpan(throughMonth: number): string {
   return throughMonth === 1 ? "Jan" : `Jan–${MONTHS_SHORT[throughMonth - 1]}`;
 }
 
-/** The legend name for the Jan–month columns: "Jan–Apr only". */
-export function throughSeriesLabel(throughMonth: number): string {
-  return `${throughSpan(throughMonth)} only`;
-}
-
-/** Hover/focus text for one year's pair of columns (C6). */
+/**
+ * Hover/focus text for one year's column (C6): its full-year total and, unless
+ * the span is the whole year (December, #236 story 37), its Jan–month total.
+ */
 export function expensesByYearDetail(
   row: YearExpenseTotals,
   throughMonth: number,
   isLatest: boolean,
 ): PointDetail {
+  const lines = [`${isLatest ? "Year to date" : FULL_YEAR_LABEL} ${fmt(row.fullYear)}`];
+  if (throughMonth < 12) lines.push(`${throughSpan(throughMonth)} ${fmt(row.throughMonth)}`);
   return {
     title: isLatest ? `${row.year} so far` : String(row.year),
-    detail: [
-      `${isLatest ? "Year to date" : FULL_YEAR_LABEL} ${fmt(row.fullYear)}`,
-      `${throughSpan(throughMonth)} ${fmt(row.throughMonth)}`,
-    ].join("\n"),
+    detail: lines.join("\n"),
   };
 }
 
