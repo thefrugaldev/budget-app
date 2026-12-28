@@ -13,8 +13,11 @@
  */
 export type PointDetail = { title: string; detail?: string; detailClassName?: string };
 
-/** A legend sample: a filled swatch (columns), a stroke (lines, rules) or a dot (point markers). */
-export type LegendMark = "swatch" | "line" | "dot";
+/**
+ * A legend sample: a filled swatch (columns), a stroke (lines, rules), a dot
+ * (point markers) or a light swatch (a shaded band, #236 chunk 11).
+ */
+export type LegendMark = "swatch" | "line" | "dot" | "area";
 
 /**
  * One series in a multi-series chart. `colorClass` is a token text-* class
@@ -54,6 +57,27 @@ export type LineSeries = ChartSeries & {
   /** Draws the line heavier, for the series the chart is about (#236 chunk 10). */
   emphasis?: boolean;
 };
+
+/**
+ * The shaded area between two line series (#236 chunk 11): `upper` and
+ * `lower` give one value per slot (`null` breaks the band). `colorClass` tones
+ * the band where `upper` is on top; `flippedColorClass`, where `lower` is
+ * (defaults to `colorClass`). The tone is never the only cue: the caller says
+ * which is ahead in words, in the tooltip and summary.
+ */
+export type LineBand = {
+  key: string;
+  upper: (number | null)[];
+  lower: (number | null)[];
+  colorClass: string;
+  flippedColorClass?: string;
+};
+
+/**
+ * One stretch of a band (`bandRuns`): points at fractional slot index `t`, and
+ * whether `lower` is on top there.
+ */
+export type BandRun = { flipped: boolean; points: { t: number; upper: number; lower: number }[] };
 
 /**
  * One x-axis group of a column chart: a label and one value per series (`null`

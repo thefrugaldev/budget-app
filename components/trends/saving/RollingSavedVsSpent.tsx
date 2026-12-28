@@ -7,6 +7,8 @@ import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { yearTicks } from "@/lib/charts/year-ticks";
 import {
+  GAP_SAVED_AHEAD_LABEL,
+  GAP_SPENT_AHEAD_LABEL,
   ROLLING_DEFAULT_RANGE,
   ROLLING_SAVED_LABEL,
   ROLLING_SPENT_LABEL,
@@ -34,6 +36,11 @@ import type { MonthlyTrendPoint } from "@/types/budget";
  *
  * The 12 months to the month in progress (#236 chunk 7) end both lines with a
  * dashed segment and a hollow marker, and say "so far" in words.
+ *
+ * The gap between the lines is shaded (#236 chunk 11, stories 42, 43) in the
+ * tone of whichever is ahead, changing where they cross. The legend names
+ * each tone, and the tooltip and summary say in words which is ahead and by
+ * how much, so the shading never carries that alone.
  */
 export function RollingSavedVsSpent({ flows, currentYm }: { flows: MonthlyTrendPoint[]; currentYm: string }) {
   const all = rollingFlows(flows);
@@ -42,6 +49,8 @@ export function RollingSavedVsSpent({ flows, currentYm }: { flows: MonthlyTrendP
   if (points.length === 0) return null;
   const summary = rollingFlowsSummary(points, range, currentYm);
   const lastInProgress = isMonthInProgress(points[points.length - 1].ym, currentYm);
+  const savedAhead = points.some((p) => p.saved > p.spent);
+  const spentAhead = points.some((p) => p.spent > p.saved);
 
   return (
     <>
@@ -53,6 +62,19 @@ export function RollingSavedVsSpent({ flows, currentYm }: { flows: MonthlyTrendP
           { key: "spent", label: ROLLING_SPENT_LABEL, colorClass: TRENDS_COLORS.spent, values: points.map((p) => p.spent), inProgress: lastInProgress },
         ]}
         ariaLabel={`Savings and expenses, rolling 12-month totals. ${summary}`}
+        bands={[
+          {
+            key: "gap",
+            upper: points.map((p) => p.saved),
+            lower: points.map((p) => p.spent),
+            colorClass: TRENDS_COLORS.saved,
+            flippedColorClass: TRENDS_COLORS.spent,
+          },
+        ]}
+        bandLegend={[
+          ...(savedAhead ? [{ key: "saved-ahead", label: GAP_SAVED_AHEAD_LABEL, colorClass: TRENDS_COLORS.saved }] : []),
+          ...(spentAhead ? [{ key: "spent-ahead", label: GAP_SPENT_AHEAD_LABEL, colorClass: TRENDS_COLORS.spent }] : []),
+        ]}
         maxLabels={6}
         xTicks={yearTicks(points.map((p) => p.ym))}
         detail={(i) => rollingFlowsDetail(points[i], currentYm)}

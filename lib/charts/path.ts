@@ -77,3 +77,13 @@ const DASHES = [undefined, "6 4", "1.5 3.5", "8 3 1.5 3"] as const;
 export function seriesDash(index: number): string | undefined {
   return DASHES[index % DASHES.length];
 }
+
+/**
+ * A closed area between two polylines over the same x positions (#236 chunk
+ * 11): along `upper` left to right, then back along `lower` right to left.
+ * `""` with fewer than two points on either side.
+ */
+export function bandPath(upper: readonly Point[], lower: readonly Point[]): string {
+  if (upper.length < 2 || lower.length < 2) return "";
+  return `${linePath(upper)} ${linePath([...lower].reverse()).replace(/^M/, "L")} Z`;
+}

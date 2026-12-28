@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { areaPath, gappedLinePath, linePath, seriesDash, splitLastSegment } from "./path";
+import { areaPath, bandPath, gappedLinePath, linePath, seriesDash, splitLastSegment } from "./path";
 
 describe("linePath", () => {
   it("moves to the first point then lines to the rest", () => {
@@ -86,5 +86,20 @@ describe("splitLastSegment", () => {
     expect(splitLastSegment([a, null, c])).toEqual({ settled: [a, null], last: null });
     expect(splitLastSegment([c])).toEqual({ settled: [], last: null });
     expect(splitLastSegment([null, null])).toEqual({ settled: [null, null], last: null });
+  });
+});
+
+describe("bandPath", () => {
+  it("runs along the upper line, back along the lower, and closes", () => {
+    expect(
+      bandPath(
+        [{ x: 0, y: 1 }, { x: 10, y: 2 }],
+        [{ x: 0, y: 8 }, { x: 10, y: 9 }],
+      ),
+    ).toBe("M 0 1 L 10 2 L 10 9 L 0 8 Z");
+  });
+
+  it("is empty without two points on each side", () => {
+    expect(bandPath([{ x: 0, y: 1 }], [{ x: 0, y: 2 }])).toBe("");
   });
 });
