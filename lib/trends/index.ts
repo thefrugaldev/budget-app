@@ -17,6 +17,7 @@
  *   - range.ts           the 1Y / 3Y / 5Y / All window for month-by-month charts
  *   - in-progress.ts     the month and year in progress, and "so far" wording
  *   - params.ts          URL params for the per-chart controls
+ *   - compare.ts         Compare with for the spending charts: years drawn, earlier years' range
  */
 export { monthlyFlows } from "./monthly-flows";
 export {
@@ -26,7 +27,18 @@ export {
   throughReference,
 } from "./spending";
 export {
+  MAX_COMPARE_YEARS,
+  MIN_RANGE_YEARS,
+  compareChoices,
+  comparedRows,
+  completeEarlierYears,
+  earlierYearsBand,
+} from "./compare";
+export {
   FULL_YEAR_LABEL,
+  bandValue,
+  earlierRangeLabel,
+  rangeStandoutSentence,
   MONTH_AXIS_LABELS,
   expensesByYearDetail,
   expensesByYearSummary,
@@ -79,8 +91,10 @@ export {
   NET_WORTH_DEFAULT_RANGE,
   ROLLING_DEFAULT_RANGE,
   TRENDS_PARAMS,
+  compareParamValue,
   growthDefaultRange,
   monthOfYm,
+  parseCompareParam,
   parseMonthParam,
   parsePeriodParam,
   parseRangeParam,

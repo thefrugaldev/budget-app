@@ -86,13 +86,14 @@ export function monthlyExpensesByYear(
 
 /**
  * Running total of expenses since January for each of the last `yearCount`
- * years (default 3: this year and the two before it), January-indexed. Months
+ * years (all years when omitted; Compare with picks which to draw, #236
+ * chunk 12), January-indexed. Months
  * after the series' last month are `null` so the current year's line stops at
  * today (C7, story 24).
  */
 export function runningExpensesByYear(
   points: MonthlyTrendPoint[],
-  yearCount = 3,
+  yearCount?: number,
 ): YearMonthSeries[] {
   return lastYears(points, yearCount).map((year) => {
     let running = 0;

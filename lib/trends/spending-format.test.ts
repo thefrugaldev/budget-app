@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { YearExpenseTotals, YearMonthSeries } from "@/types/trends";
 
 import {
+  bandValue,
+  earlierRangeLabel,
   expensesByYearDetail,
   expensesByYearSummary,
   monthlyExpensesSummary,
+  rangeStandoutSentence,
   spendingPaceSummary,
   throughSpan,
   yearLines,
@@ -182,5 +185,40 @@ describe("the month in progress", () => {
 
   it("labels the month in progress when it's the only month", () => {
     expect(monthlyExpensesSummary([months(2026, [9_000])], "2026-01")).toBe("Only January 2026 so far: $9,000.");
+  });
+});
+
+describe("earlier years' range wording", () => {
+  const band = {
+    years: [2019, 2020, 2021],
+    low: [100, 100, 100, ...Array(9).fill(null)],
+    high: [200, 200, 200, ...Array(9).fill(null)],
+  };
+  const latest = (values: (number | null)[]) => [{ year: 2026, values: [...values, ...Array(12 - values.length).fill(null)] }];
+
+  it("names the range by its years and gives a month's low to high", () => {
+    expect(earlierRangeLabel(band)).toBe("2019–2021 range");
+    expect(earlierRangeLabel({ ...band, years: [2024] })).toBe("2024 range");
+    expect(bandValue(band, 0)).toBe("$100–$200");
+    expect(bandValue(band, 5)).toBeNull();
+  });
+
+  it("adds the range to the tooltip", () => {
+    expect(yearMonthDetail(latest([150]), 0, undefined, band).detail).toBe("2026 $150\n2019–2021 range $100–$200");
+  });
+
+  it("says which months fall above or below the range", () => {
+    expect(rangeStandoutSentence(latest([250, 150, 250]), band)).toBe("Above the 2019–2021 range in January and March.");
+    expect(rangeStandoutSentence(latest([250, 50, 150]), band)).toBe(
+      "Above the 2019–2021 range in January; below it in February.",
+    );
+    expect(rangeStandoutSentence(latest([50, 150]), band)).toBe("Below the 2019–2021 range in January.");
+    expect(rangeStandoutSentence(latest([150, 120]), band)).toBe("Within the 2019–2021 range every month so far.");
+  });
+
+  it("leaves out the month in progress, and is empty with nothing to compare", () => {
+    expect(rangeStandoutSentence(latest([150, 999]), band, "2026-02")).toBe("Within the 2019–2021 range every month so far.");
+    expect(rangeStandoutSentence(latest([999]), band, "2026-01")).toBe("");
+    expect(rangeStandoutSentence([], band)).toBe("");
   });
 });

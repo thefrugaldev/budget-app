@@ -69,13 +69,13 @@ export const TRENDS_SECTIONS: readonly TrendsSectionSpec[] = [
       {
         id: "C7",
         title: "Spending pace",
-        description: "Running total of spending since January: this year against the last two.",
+        description: "Running total of spending since January: this year against earlier years.",
         requirement: { source: "flows", unit: "years", ready: 2 },
       },
       {
         id: "C8",
         title: "Monthly expenses by year",
-        description: "Each month's spending this year, against the same month in the last two years.",
+        description: "Each month's spending this year, against the same month in earlier years.",
         requirement: { source: "flows", unit: "years", ready: 2 },
       },
     ],

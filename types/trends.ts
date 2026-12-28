@@ -148,3 +148,24 @@ export type TrendsSectionSpec = {
  * or 5 years to the newest month with data, or the whole recorded history.
  */
 export type TrendsRange = "1y" | "3y" | "5y" | "all";
+
+/**
+ * What the month-by-month spending charts compare this year with (#236 chunk
+ * 12): the two years before it, the low-to-high range of earlier complete
+ * years, or up to three chosen years.
+ */
+export type TrendsCompare =
+  | { kind: "last2" }
+  | { kind: "range" }
+  | { kind: "years"; years: number[] };
+
+/**
+ * The low-to-high range of `years` for each month (index 0 = January), drawn
+ * as a band behind this year's line (#236 chunk 12). `null` where no year in
+ * the range has a value.
+ */
+export type YearMonthBand = {
+  years: number[];
+  low: (number | null)[];
+  high: (number | null)[];
+};
