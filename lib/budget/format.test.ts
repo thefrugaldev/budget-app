@@ -64,6 +64,10 @@ describe("fmtPct", () => {
     expect(fmtPct(-0.0001)).toBe("0.0%");
   });
 
+  it("doesn't pass a NaN off as 0.0%", () => {
+    expect(fmtPct(NaN)).not.toBe("0.0%");
+  });
+
   it("reads a dash when there is nothing to divide by", () => {
     expect(fmtPct(null)).toBe("—");
   });

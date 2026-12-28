@@ -32,8 +32,9 @@ export function fmtSigned(amount: number): string {
  */
 export function fmtPct(fraction: number | null): string {
   if (fraction === null) return "—";
-  // `|| 0` turns a rounded −0 into 0, so a tiny loss doesn't read "-0.0%".
-  const percent = Math.round(fraction * 1000) / 10 || 0;
+  // `+ 0` turns a rounded −0 into 0, so a tiny loss doesn't read "-0.0%". It
+  // leaves NaN as NaN, so a bad input shows up instead of passing as 0.0%.
+  const percent = Math.round(fraction * 1000) / 10 + 0;
   return `${percent.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 }
 
