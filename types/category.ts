@@ -13,3 +13,14 @@
  * carries the meaning; tone only reinforces it.
  */
 export type CategoryZeroState = { label: string; tone: "warn" | "muted" };
+
+/**
+ * How a category picker treats categories that have ended (see
+ * `groupPickerCategories` in `lib/category/picker-groups.ts`):
+ * - `"group"` — move them into one trailing "Ended" group, still reachable
+ *   (the category switcher: an ended category's detail page holds its history).
+ * - `"hide"` — drop them (pickers that file a transaction: new money doesn't go
+ *   into a retired category), except the ids the caller keeps, so editing a
+ *   transaction already under an ended category doesn't silently move it.
+ */
+export type EndedCategoryMode = "group" | "hide";

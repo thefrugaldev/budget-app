@@ -146,6 +146,7 @@ export function TransactionForm({
           categories={categories}
           selectedId={categoryId}
           onChange={setCategoryId}
+          endedCategories="hide"
         />
       )}
 
