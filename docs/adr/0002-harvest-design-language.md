@@ -37,6 +37,8 @@ Smaller headings (card totals, dialog/section titles) stay on the stock `text-*`
 
 **9. A comparison level is a marker, not a second column (#236 chunk 9).** When a column chart needs to show a part-of-the-whole level beside each total (Expenses per year's Jan–through-month spending), it draws a short rule across the column at that level (`GroupedColumns`' per-group `reference`), not a second column beside it. The rule is `--muted-foreground` over a wider `--card` halo and overhangs the column by a few pixels, so it reads on any fill; the legend names it with a line sample. A marker is drawn only where it says something the column doesn't: none when the level equals the column (through December, or a year whose recorded months all fall inside the span).
 
+**10. Overlapping windows are lines; a net is a labelled dot (#236 chunk 10).** Values that overlap in time, such as trailing 12-month windows, are drawn as lines, never side-by-side stacked columns, which would suggest they add up. On a stacked column whose segments can have mixed signs, the net is a dot (`StackedColumns`' `showTotal`) with a card ring, plus a signed compact value label just outside the column (above a gain, below a loss) when every column is wide enough for one (`columnLabelsFit`); the frame then reserves room for those labels (`ColumnPlot`'s `labelRoom`). Strided x labels count back from the latest one so every gap is equal (`labelStride`), as year ticks already did.
+
 ## Consequences
 
 **Positive:**

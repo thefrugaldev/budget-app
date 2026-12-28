@@ -34,7 +34,7 @@ export function gutterWidth(labels: string[], fontPx = AXIS_FONT_PX): number {
 
 /**
  * How many x labels fit across `innerWidth`, judged by the widest label (at
- * least 2, so both ends stay labelled). Feeds `labelStride`, so a narrow chart
+ * least 2). Feeds `labelStride`, so a narrow chart
  * thins its labels instead of overlapping them. `labelStride` spaces a budget
  * of `n` labels about `innerWidth / n` apart, and the end labels hug the plot
  * edges (start-/end-anchored), so an end label reaches a whole width toward its

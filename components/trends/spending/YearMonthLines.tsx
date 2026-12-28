@@ -38,6 +38,8 @@ export function YearMonthLines({
       <p className="mb-3 text-sm text-muted-foreground tabular-nums">{summary}</p>
       <MultiLineChart
         labels={[...MONTH_AXIS_LABELS]}
+        // Every month when they fit (short names); a phone thins them evenly.
+        maxLabels={MONTH_AXIS_LABELS.length}
         series={lines}
         ariaLabel={`${name}. ${summary}`}
         detail={(i) => yearMonthDetail(rows, i, currentYm)}

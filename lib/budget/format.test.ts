@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fmt, fmtPct, fmtSigned, fmtSignedPct, monthName } from "./format";
+import { fmt, fmtPct, fmtSigned, fmtSignedCompact, fmtSignedPct, monthName } from "./format";
 
 describe("fmt", () => {
   it("shows whole dollars once the magnitude clears $100", () => {
@@ -79,5 +79,18 @@ describe("monthName", () => {
       "January", "February", "March", "April", "May", "June",
       "July", "August", "September", "October", "November", "December",
     ]);
+  });
+});
+
+describe("fmtSignedCompact", () => {
+  it("signs a compact amount", () => {
+    expect(fmtSignedCompact(152_400)).toBe("+$152K");
+    expect(fmtSignedCompact(-48_000)).toBe("−$48K");
+    expect(fmtSignedCompact(1_250_000, 1)).toBe("+$1.3M");
+  });
+
+  it("reads zero, and anything that rounds to it, unsigned", () => {
+    expect(fmtSignedCompact(0)).toBe("$0");
+    expect(fmtSignedCompact(-0.3)).toBe("$0");
   });
 });

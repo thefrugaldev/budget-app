@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  columnEndLabelY,
+  columnLabelsFit,
   direction,
   directionLabel,
   groupedBand,
@@ -112,5 +114,35 @@ describe("referenceSpan", () => {
 
   it("never draws narrower than the column", () => {
     expect(referenceSpan(10, 20, -1)).toEqual({ x1: 10, x2: 30 });
+  });
+});
+
+describe("columnLabelsFit", () => {
+  it("fits when every slot is wider than the widest label and a gap", () => {
+    // "+$152K" at 12px ≈ 6 × 6.96 = 41.8px.
+    expect(columnLabelsFit(50, ["+$152K", "−$8K"])).toBe(true);
+    expect(columnLabelsFit(40, ["+$152K", "−$8K"])).toBe(false);
+  });
+
+  it("fits an empty set", () => {
+    expect(columnLabelsFit(10, [])).toBe(true);
+  });
+});
+
+describe("columnEndLabelY", () => {
+  const column = { topY: 100, bottomY: 200 };
+
+  it("sits above a gain's column and below a loss's", () => {
+    expect(columnEndLabelY(column, "above", 14, 250)).toBe(94);
+    expect(columnEndLabelY(column, "below", 14, 250)).toBeCloseTo(200 + 6 + 9.6);
+  });
+
+  it("goes outside the other end rather than leave the plot", () => {
+    expect(columnEndLabelY({ topY: 20, bottomY: 200 }, "above", 14, 250)).toBeCloseTo(215.6);
+    expect(columnEndLabelY({ topY: 100, bottomY: 245 }, "below", 14, 250)).toBe(94);
+  });
+
+  it("keeps the preferred side when neither fits", () => {
+    expect(columnEndLabelY({ topY: 20, bottomY: 245 }, "above", 14, 250)).toBe(14);
   });
 });

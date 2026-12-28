@@ -6,6 +6,8 @@
  * rather than the 0..max `linearScale` the Pulse bars use. No React, no DOM.
  */
 
+import { textWidth } from "./scale";
+
 /**
  * Splits each of `groupCount` equal slots across `extentPx` (from `startPx`)
  * into `seriesCount` side-by-side bars.
@@ -67,6 +69,51 @@ export function referenceSpan(
 ): { x1: number; x2: number } {
   const extra = Math.max(0, overhang);
   return { x1: barX - extra, x2: barX + barWidth + extra };
+}
+
+/**
+ * Whether a value label fits over every column (#236 chunk 10): each slot
+ * must be wider than the widest label plus `gap`, or the labels would touch.
+ * A chart that fails this draws its markers without labels; the tooltip and
+ * data table still give every value.
+ */
+export function columnLabelsFit(
+  slot: number,
+  labels: string[],
+  { fontPx = 12, gap = 6 }: { fontPx?: number; gap?: number } = {},
+): boolean {
+  const widest = labels.reduce((w, l) => Math.max(w, textWidth(l, fontPx)), 0);
+  return slot >= widest + gap;
+}
+
+/**
+ * Vertical px a column chart reserves above and below its value range for
+ * value labels (#236 chunk 10): one label's height plus the gap to its column,
+ * so `columnEndLabelY` always finds room on the preferred side.
+ */
+export const COLUMN_LABEL_ROOM = 12 + 6;
+
+/**
+ * The text baseline for a column's value label (#236 chunk 10), just outside
+ * the column so it sits on the card, never on a segment's fill: `offset` above
+ * its top edge (`side: "above"`, a gain) or below its bottom edge (`"below"`,
+ * a loss), from the column's `topY` and `bottomY`. When the preferred side
+ * would leave the plot (`plotTop`..`plotBottom`), it goes outside the other
+ * end instead; the label's sign still says gain or loss.
+ */
+export function columnEndLabelY(
+  { topY, bottomY }: { topY: number; bottomY: number },
+  side: "above" | "below",
+  plotTop: number,
+  plotBottom: number,
+  { fontPx = 12, offset = 6 }: { fontPx?: number; offset?: number } = {},
+): number {
+  const above = topY - offset;
+  const below = bottomY + offset + fontPx * 0.8;
+  const aboveFits = above - fontPx >= plotTop;
+  const belowFits = below <= plotBottom;
+  if (side === "above") return aboveFits || !belowFits ? above : below;
+  return belowFits || !aboveFits ? below : above;
 }
 
 /**

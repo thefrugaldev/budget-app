@@ -196,17 +196,18 @@ export function axisDigits(
 }
 
 /**
- * Which of `count` axis labels to draw so at most about `maxLabels` show: the
- * first, the last, and every `ceil(count / maxLabels)`th between. Keeps a long
- * monthly axis from crowding while its ends stay labelled. A stride label
- * less than a full step before the last is dropped: the last label is
- * end-anchored, so its whole width extends back toward its neighbour, and
- * wide labels ("Nov 2025") would otherwise collide.
+ * Which of `count` axis labels to draw so at most about `maxLabels` show:
+ * every `ceil(count / maxLabels)`th, counted back from the last, so the latest
+ * label always shows and every gap is the same (#236: a 12-month axis read
+ * "Jan, Apr, Jul, Dec" when the stride ran from the first label and the last
+ * was forced in). The first label shows only when it falls on the stride.
+ * Matches how `fitTicks` thins year ticks. Keeps a long monthly axis from
+ * crowding.
  */
 export function labelStride(count: number, maxLabels: number): (i: number) => boolean {
   const step = Math.max(1, Math.ceil(count / Math.max(1, maxLabels)));
   const last = count - 1;
-  return (i) => i === 0 || i === last || (i % step === 0 && (step === 1 || last - i >= step));
+  return (i) => i === last || (last - i) % step === 0;
 }
 
 /** A label's estimated rendered width: about 0.58em per character (Nunito digits and caps). */

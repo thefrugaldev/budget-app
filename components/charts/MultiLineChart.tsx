@@ -23,6 +23,8 @@ import { LinePlot } from "./LinePlot";
  * - **A period in progress** (#236 chunk 7): a series flagged `inProgress` has
  *   the segment into its last value drawn finely dashed and that marker
  *   hollow, so the part-month reads as "so far" by shape.
+ * - **Emphasis.** A series flagged `emphasis` draws heavier: the one the
+ *   chart is about, when the others explain it (#236 chunk 10).
  * - **Hover/focus** reveals every series' value for that slot. Pass `detail` to
  *   override the default wording: one "Series $value" line per series.
  */
@@ -98,7 +100,7 @@ export function MultiLineChart({
                   d={gappedLinePath(split?.last ? split.settled : coords)}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth={2}
+                  strokeWidth={s.emphasis ? 3 : 2}
                   strokeDasharray={s.dash}
                   strokeLinecap="round"
                 />
@@ -107,7 +109,7 @@ export function MultiLineChart({
                     d={linePath(split.last)}
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={2}
+                    strokeWidth={s.emphasis ? 3 : 2}
                     strokeDasharray={IN_PROGRESS_DASH}
                     strokeLinecap="round"
                   />

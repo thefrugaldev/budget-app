@@ -13,6 +13,9 @@
  */
 export type PointDetail = { title: string; detail?: string; detailClassName?: string };
 
+/** A legend sample: a filled swatch (columns), a stroke (lines, rules) or a dot (point markers). */
+export type LegendMark = "swatch" | "line" | "dot";
+
 /**
  * One series in a multi-series chart. `colorClass` is a token text-* class
  * (e.g. `text-chart-1`); marks draw in `currentColor`, and the legend shows the
@@ -28,7 +31,7 @@ export type ChartSeries = {
    * The legend sample for this entry, overriding the legend's own `mark`: for
    * example a column chart's reference marker shows as a stroke, not a swatch.
    */
-  legendMark?: "swatch" | "line";
+  legendMark?: LegendMark;
 };
 
 /**
@@ -45,7 +48,12 @@ export type AxisFormat = (value: number, digits: number) => string;
  * in progress (#236 chunk 7): the segment into it is dashed and its marker
  * hollow.
  */
-export type LineSeries = ChartSeries & { values: (number | null)[]; inProgress?: boolean };
+export type LineSeries = ChartSeries & {
+  values: (number | null)[];
+  inProgress?: boolean;
+  /** Draws the line heavier, for the series the chart is about (#236 chunk 10). */
+  emphasis?: boolean;
+};
 
 /**
  * One x-axis group of a column chart: a label and one value per series (`null`
@@ -75,6 +83,9 @@ export type ColumnGeometry = {
   slot: number;
   /** Value → y. Top of the plot is the domain max. */
   yAt: (value: number) => number;
+  /** Top and bottom edges of the plot area, so a label beside a mark can stay inside it. */
+  top: number;
+  bottom: number;
   /** Left and right edges of the plot area. */
   left: number;
   right: number;
