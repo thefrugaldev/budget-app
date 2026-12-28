@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  annualisedGrowthPercent,
   growthSinceAmount,
   growthSincePercent,
   sameMonthPointDetail,
@@ -90,5 +91,21 @@ describe("sameMonthSummary", () => {
       "September 2025: $1,500. Compared with the same month in 1 earlier year. " +
         "September 2026 isn't recorded yet, so this uses September 2025.",
     );
+  });
+});
+
+describe("annualisedGrowthPercent", () => {
+  it("compounds growth over the years between, so long and short gaps compare fairly", () => {
+    // 1,000 → 1,500 over 2 years (2024 → 2026): √1.5 − 1 ≈ 22.5% a year.
+    expect(annualisedGrowthPercent(row({}), "2026-06")).toBe("+22.5%");
+    // The same total over one year is the whole 50%.
+    expect(annualisedGrowthPercent(row({ year: 2025, ym: "2025-06" }), "2026-06")).toBe("+50.0%");
+    expect(annualisedGrowthPercent(row({ growthSince: -500 }), "2026-06")).toBe("−29.3%");
+  });
+
+  it("is a dash for the compared year and where net worth isn't positive at both ends", () => {
+    expect(annualisedGrowthPercent(row({ year: 2026, ym: "2026-06", growthSince: 0 }), "2026-06")).toBe("—");
+    expect(annualisedGrowthPercent(row({ net: -200, growthSince: 1_200 }), "2026-06")).toBe("—");
+    expect(annualisedGrowthPercent(row({ growthSince: -1_000 }), "2026-06")).toBe("—");
   });
 });

@@ -62,10 +62,12 @@ export {
   savingsRateDetail,
   savingsRateSummary,
 } from "./saving-format";
-export { monthlyNetWorthChange, sameMonthComparison } from "./net-worth";
+export { annualisedGrowth, monthlyNetWorthChange, sameMonthComparison } from "./net-worth";
 export { monthlyChangeSummary, netWorthRangeSummary } from "./net-worth-format";
 export { rangeLabel, rangeMonths, rangeOptions, rangeWindow, resolveRange } from "./range";
 export {
+  ANNUALISED_GROWTH_LABEL,
+  annualisedGrowthPercent,
   growthSinceAmount,
   growthSincePercent,
   sameMonthPointDetail,

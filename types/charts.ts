@@ -84,13 +84,20 @@ export type BandRun = { flipped: boolean; points: { t: number; upper: number; lo
  * = no value). `inProgress` draws its columns as "so far" (#236 chunk 7).
  * `reference` draws a marker across the group's columns at that value (#236
  * chunk 9), for a comparison level such as a year's Jan–through-month total;
- * `null` or omitted draws none.
+ * `null` or omitted draws none. `muted` draws it faint beside the groups that
+ * aren't (#236 chunk 13).
  */
 export type ColumnGroup = {
   label: string;
   values: (number | null)[];
   inProgress?: boolean;
   reference?: number | null;
+  /**
+   * Draws the group's columns faint, so an unmuted group stands out (#236
+   * chunk 13): the year being compared in Same month each year. Emphasis
+   * only; the caller names the highlighted group in words too.
+   */
+  muted?: boolean;
 };
 
 /** One column of a diverging (up/down) chart; `inProgress` draws it as "so far". */

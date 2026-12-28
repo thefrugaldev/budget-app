@@ -3,6 +3,7 @@ import type { PointDetail } from "@/types/charts";
 import type { SameMonthComparison, SameMonthRow } from "@/types/trends";
 
 import { isMonthInProgress, soFar } from "./in-progress";
+import { annualisedGrowth } from "./net-worth";
 
 /**
  * Words for the same-month chart (#216 C3, stories 14–15): the growth-since
@@ -21,6 +22,18 @@ export function growthSinceAmount(row: SameMonthRow): string {
  */
 export function growthSincePercent(row: SameMonthRow): string {
   return fmtSignedPct(row.growthSincePct);
+}
+
+/** Header for the annualised growth column (#236 chunk 13). */
+export const ANNUALISED_GROWTH_LABEL = "Growth per year";
+
+/**
+ * "+8.2%": compound growth per year to the compared month (`annualisedGrowth`),
+ * to one decimal. "—" where there is no meaningful rate (net worth zero or
+ * negative at either end).
+ */
+export function annualisedGrowthPercent(row: SameMonthRow, anchorYm: string): string {
+  return fmtSignedPct(annualisedGrowth(row, anchorYm));
 }
 
 /**
