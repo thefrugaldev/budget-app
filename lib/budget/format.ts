@@ -27,6 +27,17 @@ export function fmtSigned(amount: number): string {
 }
 
 /**
+ * A compact change with its direction as a sign, for labels on a chart:
+ * `"+$152K"`, `"−$48K"`. Zero reads `"$0"` unsigned; the minus is U+2212, as in
+ * {@link fmtSigned}. Uses {@link fmtCompact}'s rounding.
+ */
+export function fmtSignedCompact(amount: number, maximumFractionDigits = 0): string {
+  const body = fmtCompact(Math.abs(amount), maximumFractionDigits);
+  if (body === "$0") return body;
+  return `${amount < 0 ? "−" : "+"}${body}`;
+}
+
+/**
  * A fraction as a percentage to one decimal, with thousands grouped: `0.284` →
  * `"28.4%"`, `12.018` → `"1,201.8%"`. `null` (no base to divide by) reads `"—"`.
  */

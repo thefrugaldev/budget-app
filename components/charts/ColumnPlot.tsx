@@ -47,6 +47,7 @@ export function ColumnPlot({
   detail,
   formatAxis = fmtCompact,
   xTicks,
+  labelRoom,
   children,
 }: {
   /** One x label per group, left to right. */
@@ -63,6 +64,13 @@ export function ColumnPlot({
   formatAxis?: AxisFormat;
   /** Candidate labels to draw instead of striding over `labels` (e.g. `yearTicks`). Empty or omitted: stride. */
   xTicks?: XTick[];
+  /**
+   * Px to keep clear above and below the value range for labels on the marks,
+   * given each group's slot width (so a chart too narrow for its labels can
+   * reserve none). The axis then spans the rest; `geometry.top`/`bottom` still
+   * give the full plot edges the labels may reach.
+   */
+  labelRoom?: (slot: number) => number;
   children: (geometry: ColumnGeometry) => ReactNode;
 }) {
   const [active, setActive] = useState<number | null>(null);
@@ -77,13 +85,16 @@ export function ColumnPlot({
   const padL = gutterWidth(ticks.map((t) => formatAxis(t, digits)));
   const innerW = W - padL - PAD.r;
   const innerH = H - PAD.t - PAD.b;
-  const yScale = extentScale(niceMin, niceMax, innerH);
-  const yAt = (v: number) => PAD.t + yScale.y(v);
   const band = bandScale(labels.length, innerW, padL);
+  const room = Math.max(0, Math.min(labelRoom?.(band.slot) ?? 0, innerH / 4));
+  const yScale = extentScale(niceMin, niceMax, innerH - 2 * room);
+  const yAt = (v: number) => PAD.t + room + yScale.y(v);
   const geometry: ColumnGeometry = {
     center: band.center,
     slot: band.slot,
     yAt,
+    top: PAD.t,
+    bottom: PAD.t + innerH,
     left: padL,
     right: padL + innerW,
   };

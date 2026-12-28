@@ -218,29 +218,29 @@ describe("niceScale", () => {
 });
 
 describe("labelStride", () => {
+  const shown = (count: number, max: number) => Array.from({ length: count }, (_, i) => i).filter(labelStride(count, max));
+
   it("labels everything when it fits", () => {
-    const show = labelStride(5, 7);
-    expect([0, 1, 2, 3, 4].map(show)).toEqual([true, true, true, true, true]);
+    expect(shown(5, 7)).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it("thins a long axis but keeps both ends", () => {
-    const show = labelStride(25, 7);
-    // step = ceil(25 / 7) = 4
-    expect(Array.from({ length: 25 }, (_, i) => i).filter(show)).toEqual([0, 4, 8, 12, 16, 20, 24]);
+  it("thins a long axis, keeping the last label", () => {
+    // step = ceil(25 / 7) = 4, and 24 is a multiple of it, so the first shows too.
+    expect(shown(25, 7)).toEqual([0, 4, 8, 12, 16, 20, 24]);
   });
 
-  it("drops a stride label that would crowd the last one", () => {
-    const show = labelStride(12, 8);
-    // step = 2; index 10 sits right beside the last (11), so it's dropped.
-    expect(Array.from({ length: 12 }, (_, i) => i).filter(show)).toEqual([0, 2, 4, 6, 8, 11]);
+  it("spaces every label the same, counting back from the last (#236)", () => {
+    // 12 months, step 3: Mar, Jun, Sep, Dec, not Jan, Apr, Jul, Dec.
+    expect(shown(12, 4)).toEqual([2, 5, 8, 11]);
+    expect(shown(12, 8)).toEqual([1, 3, 5, 7, 9, 11]);
+    const gaps = (xs: number[]) => new Set(xs.slice(1).map((x, k) => x - xs[k]));
+    for (const [count, max] of [[13, 5], [86, 7], [24, 7], [37, 6]]) {
+      expect(gaps(shown(count, max)).size).toBe(1);
+    }
   });
 
-  it("keeps a full step clear before the last label on a long axis", () => {
-    const show = labelStride(86, 7);
-    // step = 13; 78 is only 7 from the last (85), so it's dropped; 65 stays.
-    const shown = Array.from({ length: 86 }, (_, i) => i).filter(show);
-    expect(shown.slice(-2)).toEqual([65, 85]);
-    expect(labelStride(24, 7)(20)).toBe(false); // 3 from the last, under a step of 4
+  it("never shows more than the budget", () => {
+    for (const count of [12, 13, 25, 37, 86]) expect(shown(count, 6).length).toBeLessThanOrEqual(6);
   });
 
   it("handles an empty axis", () => {
