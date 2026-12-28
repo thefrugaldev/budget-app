@@ -1,4 +1,6 @@
-import type { GrowthPeriod } from "@/types/trends";
+import type { GrowthPeriod, TrendsRange } from "@/types/trends";
+
+import { TRENDS_RANGES } from "./range";
 
 /**
  * URL search params for the Trends page's per-chart controls (#216 chunk 7).
@@ -16,7 +18,17 @@ export const TRENDS_PARAMS = {
   period: "period",
   /** Expenses per year (C6): compare January through this month, 1–12. */
   through: "through",
+  /** Net worth over time (C1): how far back, 1y / 3y / 5y / all (#236). */
+  netWorthRange: "nw-range",
+  /** Saved vs. spent (C9): how far back, 1y / 3y / 5y / all (#236). */
+  rollingRange: "rolling-range",
 } as const;
+
+/** Net worth over time opens on its whole history (#236). */
+export const NET_WORTH_DEFAULT_RANGE: TrendsRange = "all";
+
+/** Saved vs. spent opens on its whole history (#236). */
+export const ROLLING_DEFAULT_RANGE: TrendsRange = "all";
 
 export const GROWTH_PERIODS: readonly GrowthPeriod[] = ["yearly", "monthly", "rolling12"];
 
@@ -54,4 +66,9 @@ export function parseYearsBackParam(
 /** The growth-sources period; anything else falls back to yearly. */
 export function parsePeriodParam(raw: string | null): GrowthPeriod {
   return GROWTH_PERIODS.find((p) => p === raw) ?? "yearly";
+}
+
+/** A Trends range; anything else falls back. */
+export function parseRangeParam(raw: string | null, fallback: TrendsRange): TrendsRange {
+  return TRENDS_RANGES.find((r) => r === raw) ?? fallback;
 }

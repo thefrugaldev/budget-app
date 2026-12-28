@@ -1,7 +1,9 @@
 import { fmt, fmtPct, monthLabel } from "@/lib/budget";
 import type { MonthlyTrendPoint } from "@/types/budget";
 import type { PointDetail } from "@/types/charts";
-import type { YearSavingsRate } from "@/types/trends";
+import type { TrendsRange, YearSavingsRate } from "@/types/trends";
+
+import { rangeStartWords } from "./range";
 
 /**
  * Words for the saving charts (#216 C9, C10; stories 23, 24): tooltips and
@@ -31,19 +33,22 @@ export function rollingFlowsDetail(point: MonthlyTrendPoint): PointDetail {
 }
 
 /**
- * One sentence on the latest 12 months, and on the gap a year before, so a
- * widening or narrowing gap is said in words: "12 months to November 2026:
- * $250,000 saved and $150,000 spent, $100,000 more saved than spent. A year
- * earlier it was $80,000 more saved than spent." Empty with no points.
+ * One sentence on the latest rolling 12 months and the gap at the start of
+ * the window drawn (C9; #236 story 15): "12 months to June 2026: $X saved and
+ * $Y spent, $Z more saved than spent. 3 years earlier it was …". For All, or a
+ * range covering the whole history, the start is named by its month. `points`
+ * is the window, oldest first; a single point has no start to compare.
  */
-export function rollingFlowsSummary(points: MonthlyTrendPoint[]): string {
+export function rollingFlowsSummary(points: MonthlyTrendPoint[], range: TrendsRange = "all"): string {
   const latest = points.at(-1);
   if (!latest) return "";
   const head =
     `12 months to ${monthLabel(latest.ym)}: ${fmt(latest.saved)} saved and ` +
     `${fmt(latest.spent)} spent, ${gapWords(latest)}.`;
-  const yearBefore = points.at(-13);
-  return yearBefore ? `${head} A year earlier it was ${gapWords(yearBefore)}.` : head;
+  const first = points[0];
+  if (points.length < 2) return head;
+  const start = rangeStartWords(range) ?? `In the 12 months to ${monthLabel(first.ym)}`;
+  return `${head} ${start} it was ${gapWords(first)}.`;
 }
 
 /** "2026 so far" for the year in progress, otherwise the year. */

@@ -2,11 +2,16 @@
 
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { MultiLineChart } from "@/components/charts/MultiLineChart";
+import { useTrendsRange } from "@/hooks/useTrendsRange";
 import { fmt, monthLabel, monthShortYear } from "@/lib/budget";
 import { yearTicks } from "@/lib/charts/year-ticks";
 import {
+  ROLLING_DEFAULT_RANGE,
   ROLLING_SAVED_LABEL,
   ROLLING_SPENT_LABEL,
+  TRENDS_PARAMS,
+  rangeOptions,
+  rangeWindow,
   rollingFlows,
   rollingFlowsDetail,
   rollingFlowsSummary,
@@ -18,12 +23,18 @@ import type { MonthlyTrendPoint } from "@/types/budget";
  * each month's point is the trailing year's sum, so one-off months don't
  * distort the trend and a widening or narrowing gap shows. Savings is the
  * solid line, expenses dashed; the summary says the latest gap and the gap a
- * year earlier in words, and an sr-only table lists every month.
+ * start of the window in words, and an sr-only table lists every month.
+ *
+ * The Range in the URL (#236 chunk 5, default All) trims the drawn months;
+ * each month is still the sum of its own trailing 12, computed over the whole
+ * history first, so a 1Y view isn't missing the year before it.
  */
 export function RollingSavedVsSpent({ flows }: { flows: MonthlyTrendPoint[] }) {
-  const points = rollingFlows(flows);
+  const all = rollingFlows(flows);
+  const [range] = useTrendsRange(TRENDS_PARAMS.rollingRange, rangeOptions(all), ROLLING_DEFAULT_RANGE);
+  const points = rangeWindow(all, range);
   if (points.length === 0) return null;
-  const summary = rollingFlowsSummary(points);
+  const summary = rollingFlowsSummary(points, range);
 
   return (
     <>

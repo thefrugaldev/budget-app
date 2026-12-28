@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { MonthControl } from "@/components/trends/MonthControl";
 import { PeriodControl } from "@/components/trends/PeriodControl";
+import { RangeControl } from "@/components/trends/RangeControl";
 import { TrendsChartCard } from "@/components/trends/TrendsChartCard";
 import { TrendsSection } from "@/components/trends/TrendsSection";
 import { GrowthSources } from "@/components/trends/net-worth/GrowthSources";
@@ -23,11 +24,15 @@ import { listCategoryTargets } from "@/lib/repositories/category-targets";
 import { listSnapshots } from "@/lib/repositories/snapshots";
 import { listAllTransactions } from "@/lib/repositories/transactions";
 import {
+  NET_WORTH_DEFAULT_RANGE,
+  ROLLING_DEFAULT_RANGE,
   TRENDS_PARAMS,
   TRENDS_SECTIONS,
   chartAvailability,
   monthOfYm,
   monthlyFlows,
+  rangeOptions,
+  rollingFlows,
   savingsRateByYear,
   trendsCoverage,
 } from "@/lib/trends";
@@ -93,7 +98,7 @@ export default async function TrendsPage() {
               title={chart.title}
               description={chart.description}
               availability={chartAvailability(coverage, chart.requirement)}
-              controls={controlsFor(chart.id, coverage, series)}
+              controls={controlsFor(chart.id, coverage, series, flows)}
               footnote={chart.footnote}
             >
               {chartFor(chart.id, series, flows, rates)}
@@ -114,7 +119,12 @@ function chartFor(
 ): ReactNode {
   switch (id) {
     case "C1":
-      return <NetWorthOverTime series={series} />;
+      // Reads its range from the URL, so it needs a Suspense boundary.
+      return (
+        <Suspense fallback={null}>
+          <NetWorthOverTime series={series} />
+        </Suspense>
+      );
     case "C2":
       return <MonthlyNetWorthChange series={series} />;
     case "C3":
@@ -143,7 +153,12 @@ function chartFor(
     case "C8":
       return <MonthlyExpensesByYear flows={flows} />;
     case "C9":
-      return <RollingSavedVsSpent flows={flows} />;
+      // Reads its range from the URL.
+      return (
+        <Suspense fallback={null}>
+          <RollingSavedVsSpent flows={flows} />
+        </Suspense>
+      );
     case "C10":
       return <SavingsRateByYear rows={rates} />;
     default:
@@ -156,10 +171,31 @@ function chartFor(
  * the newest month with data (story 7). They read the URL, so they sit in a
  * Suspense boundary.
  */
-function controlsFor(id: string, coverage: TrendsCoverage, series: NetWorthPoint[]): ReactNode {
+function controlsFor(
+  id: string,
+  coverage: TrendsCoverage,
+  series: NetWorthPoint[],
+  monthly: MonthlyTrendPoint[],
+): ReactNode {
   const { netWorth, flows } = coverage;
   let controls: ReactNode = null;
-  if (id === "C3" && netWorth) {
+  if (id === "C1" && netWorth) {
+    controls = (
+      <RangeControl
+        param={TRENDS_PARAMS.netWorthRange}
+        options={rangeOptions(series)}
+        defaultRange={NET_WORTH_DEFAULT_RANGE}
+      />
+    );
+  } else if (id === "C9" && flows) {
+    controls = (
+      <RangeControl
+        param={TRENDS_PARAMS.rollingRange}
+        options={rangeOptions(rollingFlows(monthly))}
+        defaultRange={ROLLING_DEFAULT_RANGE}
+      />
+    );
+  } else if (id === "C3" && netWorth) {
     controls = <SameMonthControls series={series} />;
   } else if (id === "C4-C5") {
     controls = <PeriodControl />;

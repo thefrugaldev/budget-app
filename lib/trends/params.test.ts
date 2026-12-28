@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { monthOfYm, parseMonthParam, parsePeriodParam, parseYearsBackParam } from "./params";
+import { monthOfYm, parseMonthParam, parsePeriodParam, parseRangeParam, parseYearsBackParam } from "./params";
 
 describe("monthOfYm", () => {
   it("reads the calendar month", () => {
@@ -62,5 +62,17 @@ describe("parsePeriodParam", () => {
     expect(parsePeriodParam(null)).toBe("yearly");
     expect(parsePeriodParam("weekly")).toBe("yearly");
     expect(parsePeriodParam("Yearly")).toBe("yearly");
+  });
+});
+
+describe("parseRangeParam", () => {
+  it("accepts each range", () => {
+    for (const r of ["1y", "3y", "5y", "all"] as const) expect(parseRangeParam(r, "3y")).toBe(r);
+  });
+
+  it("falls back on missing, unknown or malformed values", () => {
+    for (const raw of [null, "", "2y", "1Y", "ALL", " 1y", "10y"]) {
+      expect(parseRangeParam(raw, "3y")).toBe("3y");
+    }
   });
 });

@@ -36,16 +36,24 @@ describe("rollingFlowsSummary", () => {
     point(`${i === 12 ? 2026 : 2025}-${String(i === 12 ? 1 : i + 1).padStart(2, "0")}`, 100_000, 100_000 + i * 10_000),
   );
 
-  it("describes the latest 12 months and the gap a year earlier", () => {
-    expect(rollingFlowsSummary(points)).toBe(
+  it("describes the latest 12 months and the gap at the start of a trailing range", () => {
+    expect(rollingFlowsSummary(points, "1y")).toBe(
       "12 months to January 2026: $220,000 saved and $100,000 spent, $120,000 more saved than spent. " +
         "A year earlier it was as much saved as spent.",
     );
+    expect(rollingFlowsSummary(points, "3y")).toContain(" 3 years earlier it was as much saved as spent.");
   });
 
-  it("leaves out the year-earlier comparison when history is shorter", () => {
-    expect(rollingFlowsSummary(points.slice(0, 2))).toBe(
-      "12 months to February 2025: $110,000 saved and $100,000 spent, $10,000 more saved than spent.",
+  it("names the start month for All", () => {
+    expect(rollingFlowsSummary(points.slice(0, 2), "all")).toBe(
+      "12 months to February 2025: $110,000 saved and $100,000 spent, $10,000 more saved than spent. " +
+        "In the 12 months to January 2025 it was as much saved as spent.",
+    );
+  });
+
+  it("leaves out the comparison with a single point", () => {
+    expect(rollingFlowsSummary(points.slice(0, 1))).toBe(
+      "12 months to January 2025: $100,000 saved and $100,000 spent, as much saved as spent.",
     );
   });
 
