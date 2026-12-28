@@ -11,6 +11,8 @@ import type { RangePreset } from "@/types/range";
  * category without routing back through /categories first. Reuses the same
  * searchable, kind-grouped CategoryPicker the Add/Edit form uses.
  *
+ * Ended categories stay listed, in a trailing "Ended" group: their detail
+ * pages are where their history lives, but they shouldn't crowd the live ones.
  * Income categories are excluded — they live on /income and mis-fit this
  * shared detail page. The current `?range=` window is preserved across the
  * jump (mirroring RangeSelector's href rule) so the selected time range
@@ -34,6 +36,7 @@ export function CategorySwitcher({
       <CategoryPicker
         categories={switchable}
         selectedId={currentId}
+        endedCategories="group"
         hideLabel
         overlayPanel
         triggerAriaLabel="Switch category"

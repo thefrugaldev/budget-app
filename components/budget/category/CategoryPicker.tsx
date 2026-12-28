@@ -4,24 +4,29 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CategoryIcon } from "@/components/budget/category/CategoryIcon";
+import { currentMonthKey, monthShortYear } from "@/lib/budget";
+import {
+  CATEGORY_KIND_LABELS,
+  groupPickerCategories,
+  hasCategoryEndedBy,
+} from "@/lib/category/picker-groups";
 import { cn } from "@/lib/utils";
-import type { Category, CategoryKind } from "@/types/budget";
-
-const KIND_LABELS = {
-  expense: "Expenses",
-  savings: "Savings",
-  income: "Income",
-} as const satisfies Record<CategoryKind, string>;
-// Derived from KIND_LABELS so adding a CategoryKind without updating the
-// labels object is a compile error, and the picker can never silently drop
-// a kind. Object.keys is typed as `string[]`, so cast back to the union.
-const KIND_ORDER = Object.keys(KIND_LABELS) as readonly CategoryKind[];
+import type { Category } from "@/types/budget";
+import type { EndedCategoryMode } from "@/types/category";
 
 /**
  * Searchable, kind-grouped category selector. Extracted from TransactionForm
  * (issue #17 chunk 4) so the bulk-recategorise action can reuse the exact same
  * picker the Add/Edit form uses — categories grouped Expenses / Savings /
  * Income, filtered by name or emoji, single-select.
+ *
+ * `endedCategories` says what happens to categories that have ended:
+ * the header-band switcher groups them under a trailing "Ended" heading, the
+ * pickers that file a transaction hide them. A hidden-mode picker still keeps
+ * the category it opened with, so editing a transaction filed under an ended
+ * category never drops it from the list. Ended rows say "Ended Mar 2021" in
+ * muted text, not the rose `EndedBadge`: the state is still a word, but a
+ * stack of rose pills would out-shout the live categories the list is for.
  *
  * `label` overrides the "Category" heading (the bulk bar passes "Move to…");
  * pass `hideLabel` to drop the heading entirely. `autoFocusSearch` opens with
@@ -31,6 +36,7 @@ export function CategoryPicker({
   categories,
   selectedId,
   onChange,
+  endedCategories,
   label = "Category",
   hideLabel = false,
   autoFocusSearch = false,
@@ -40,6 +46,7 @@ export function CategoryPicker({
   categories: Category[];
   selectedId: string | undefined;
   onChange: (id: string) => void;
+  endedCategories: EndedCategoryMode;
   label?: string;
   hideLabel?: boolean;
   autoFocusSearch?: boolean;
@@ -60,6 +67,9 @@ export function CategoryPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  // The category the picker opened with: kept in hide mode even after the
+  // user picks another, so they can change their mind back to it.
+  const [initialId] = useState(selectedId);
   const selected = selectedId ? categories.find((c) => c.id === selectedId) : undefined;
 
   // A floating panel covers content, so it needs the dismissal affordances an
@@ -87,16 +97,19 @@ export function CategoryPicker({
     };
   }, [overlayPanel, open]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return KIND_ORDER.map((kind) => ({
-      kind,
-      label: KIND_LABELS[kind],
-      items: categories.filter(
-        (c) => c.kind === kind && (q === "" || c.name.toLowerCase().includes(q)),
-      ),
-    })).filter((g) => g.items.length > 0);
-  }, [categories, query]);
+  // The panel only renders after a click, so reading the clock here never
+  // differs between the server render and hydration.
+  const currentMonth = currentMonthKey();
+  const filtered = useMemo(
+    () =>
+      groupPickerCategories(categories, {
+        query,
+        currentMonth,
+        mode: endedCategories,
+        keepIds: [initialId, selectedId],
+      }),
+    [categories, query, currentMonth, endedCategories, initialId, selectedId],
+  );
 
   return (
     <div ref={rootRef} className={cn("space-y-1", overlayPanel && "relative")}>
@@ -118,7 +131,9 @@ export function CategoryPicker({
               iconClassName="size-4"
             />
             <span>{selected.name}</span>
-            <span className="text-xs text-muted-foreground">· {KIND_LABELS[selected.kind]}</span>
+            <span className="text-xs text-muted-foreground">
+              · {CATEGORY_KIND_LABELS[selected.kind]}
+            </span>
           </span>
         ) : (
           <span className="text-muted-foreground">Pick a category…</span>
@@ -152,7 +167,7 @@ export function CategoryPicker({
               </p>
             )}
             {filtered.map((group) => (
-              <div key={group.kind}>
+              <div key={group.key}>
                 <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {group.label}
                 </p>
@@ -167,19 +182,26 @@ export function CategoryPicker({
                           setQuery("");
                         }}
                         className={cn(
-                          "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
+                          "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
                           selectedId === c.id && "bg-muted",
                         )}
                       >
-                        <span className="flex items-center gap-2">
+                        <span className="flex min-w-0 items-center gap-2">
                           <CategoryIcon
                             category={c}
-                            className="size-4 rounded-none bg-transparent text-current"
+                            className="size-4 shrink-0 rounded-none bg-transparent text-current"
                             iconClassName="size-4"
                           />
-                          <span>{c.name}</span>
+                          <span className="truncate">{c.name}</span>
                         </span>
-                        {selectedId === c.id && <Check className="size-4" aria-hidden />}
+                        <span className="flex shrink-0 items-center gap-2">
+                          {c.activeUntil && hasCategoryEndedBy(c, currentMonth) && (
+                            <span className="text-xs text-muted-foreground">
+                              Ended {monthShortYear(c.activeUntil)}
+                            </span>
+                          )}
+                          {selectedId === c.id && <Check className="size-4" aria-hidden />}
+                        </span>
                       </button>
                     </li>
                   ))}

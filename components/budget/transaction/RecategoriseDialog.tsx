@@ -42,6 +42,7 @@ export function RecategoriseDialog({
               categories={categories}
               selectedId={undefined}
               onChange={onPick}
+              endedCategories="hide"
               label="Move to"
             />
           </div>
