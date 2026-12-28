@@ -1,4 +1,4 @@
-import { fmt, monthLabel, monthLabelShort } from "@/lib/budget";
+import { fmt, fmtSignedPct, monthLabel, monthLabelShort } from "@/lib/budget";
 import type { PointDetail } from "@/types/charts";
 import type { NetWorthPoint } from "@/types/net-worth";
 
@@ -12,7 +12,8 @@ import { soFar } from "@/lib/trends/in-progress";
  *
  * The sign carries the direction in text, so the tone is an enhancement, not
  * the only cue: up reads good, down reads bad, flat stays muted. The percentage
- * is left off when the prior month isn't positive (it would be meaningless).
+ * is left off when the prior month isn't positive (it would be meaningless),
+ * and is shown to one decimal so a small change reads "−0.1%", never "−0%".
  * A month still in progress is titled "December 2026 so far" (#236 chunk 7).
  * Pure.
  */
@@ -25,7 +26,7 @@ export function netWorthPointDetail(
   if (!prev) return { title, detail: "First recorded month" };
   const mom = point.net - prev.net;
   const sign = mom >= 0 ? "+" : "−";
-  const pct = prev.net > 0 ? ` (${sign}${Math.abs((mom / prev.net) * 100).toFixed(0)}%)` : "";
+  const pct = prev.net > 0 ? ` (${fmtSignedPct(mom / prev.net)})` : "";
   const tone =
     mom > 0 ? "text-signal-good-foreground" : mom < 0 ? "text-signal-bad-foreground" : undefined;
   return {

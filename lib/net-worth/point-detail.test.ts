@@ -17,19 +17,26 @@ describe("netWorthPointDetail", () => {
 
   it("states a rise with a sign, a percentage and the good tone", () => {
     const d = netWorthPointDetail({ ym: "2026-06", net: 1100 }, { ym: "2026-05", net: 1000 });
-    expect(d.detail).toBe("+$100 (+10%) vs May");
+    expect(d.detail).toBe("+$100 (+10.0%) vs May");
     expect(d.detailClassName).toBe("text-signal-good-foreground");
   });
 
   it("states a fall with a minus sign and the bad tone", () => {
     const d = netWorthPointDetail({ ym: "2026-06", net: 900 }, { ym: "2026-05", net: 1000 });
-    expect(d.detail).toBe("−$100 (−10%) vs May");
+    expect(d.detail).toBe("−$100 (−10.0%) vs May");
     expect(d.detailClassName).toBe("text-signal-bad-foreground");
+  });
+
+  it("never prints a signed zero for a change that rounds away", () => {
+    const d = netWorthPointDetail({ ym: "2026-06", net: 1_413_000 }, { ym: "2026-05", net: 1_414_000 });
+    expect(d.detail).toBe("−$1,000 (−0.1%) vs May");
+    const tiny = netWorthPointDetail({ ym: "2026-06", net: 1_413_900 }, { ym: "2026-05", net: 1_414_000 });
+    expect(tiny.detail).toBe("−$100 (0.0%) vs May");
   });
 
   it("leaves a flat month untoned", () => {
     const d = netWorthPointDetail({ ym: "2026-06", net: 1000 }, { ym: "2026-05", net: 1000 });
-    expect(d.detail).toBe("+$0.00 (+0%) vs May");
+    expect(d.detail).toBe("+$0.00 (0.0%) vs May");
     expect(d.detailClassName).toBeUndefined();
   });
 

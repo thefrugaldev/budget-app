@@ -89,7 +89,9 @@
   --border: #e3d8c4;
   --input: #e3d8c4;
   --ring: #9a7b3f;
-  --chart-1: #c68f22;
+  /* Harvest gold, deepened from #c68f22 (2.8:1) to clear 3:1 on --card for
+     chart marks (WCAG 1.4.11, #236 story 28). 3.3:1 on --card. */
+  --chart-1: #b5821c;
   --chart-2: #48895c;
   --chart-3: #a8443f;
   --chart-4: #9a7b3f;

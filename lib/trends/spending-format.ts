@@ -1,4 +1,4 @@
-import { fmt, fmtSignedPct } from "@/lib/budget";
+import { fmt, fmtSignedPct, monthLabelShort, monthName } from "@/lib/budget";
 import type { LineSeries, PointDetail } from "@/types/charts";
 import type { YearExpenseTotals, YearMonthBand, YearMonthSeries } from "@/types/trends";
 
@@ -11,11 +11,10 @@ import { isYearInProgress } from "./in-progress";
  * latest year is the one in progress, so it reads "so far". Pure.
  */
 
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTHS_LONG = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+// Month names come from the platform's date formatting, like the rest of the
+// app (#236 story 48), indexed from 0 = January.
+const MONTHS_LONG = Array.from({ length: 12 }, (_, i) => monthName(i + 1));
+const MONTHS_SHORT = MONTHS_LONG.map((_, i) => monthLabelShort(`2000-${String(i + 1).padStart(2, "0")}`));
 
 /** The x labels of a January-indexed year: "Jan" … "Dec". */
 export const MONTH_AXIS_LABELS: readonly string[] = MONTHS_SHORT;

@@ -13,6 +13,7 @@ import {
   isMonthInProgress,
   sameMonthPointDetail,
   sameMonthSummary,
+  soFar,
 } from "@/lib/trends";
 import type { NetWorthPoint } from "@/types/net-worth";
 
@@ -37,11 +38,12 @@ export function SameMonthEachYear({ series, currentYm }: { series: NetWorthPoint
   if (!comparison || series.length === 0) return null;
 
   const { anchorYm, rows } = comparison;
-  const summary = sameMonthSummary(comparison, series[series.length - 1].ym);
+  const summary = sameMonthSummary(comparison, series[series.length - 1].ym, currentYm);
   const oldestFirst = [...rows].reverse();
   const earlier = rows.slice(1);
   const monthName = monthLabel(anchorYm).split(" ")[0];
-  const anchor = monthLabel(anchorYm);
+  // The month in progress reads "so far" in the table too (#236 story 21).
+  const anchor = soFar(monthLabel(anchorYm), isMonthInProgress(anchorYm, currentYm));
 
   return (
     <>

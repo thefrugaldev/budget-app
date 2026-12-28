@@ -34,10 +34,10 @@ import { listCategoryTargets } from "@/lib/repositories/category-targets";
 import { listTargetSuggestionDismissals } from "@/lib/repositories/target-suggestion-dismissals";
 import { listAllTransactions } from "@/lib/repositories/transactions";
 
-// Hardcoded full title (not just "Pulse"): Next's title.template in the root
-// layout doesn't apply to a page in the same route segment.
+// The root layout's title.template adds " — Budget" (this page sits in the
+// (app) route group, so the template does apply).
 export const metadata: Metadata = {
-  title: "Pulse — Budget",
+  title: "Pulse",
 };
 
 export default async function Home({
@@ -183,9 +183,13 @@ export default async function Home({
           section headings below; the rate lives in the aside. */}
       <header className="mb-8 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          {/* The page subject is the <h1>; the figure beneath is a decorated
+              non-heading, so a screen reader hears what the page is about
+              rather than a sentence with a bare amount (a11y baseline, as in
+              NetWorthHero). */}
+          <h1 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Pulse · {rangeText}
-          </p>
+          </h1>
           {/* Pace-resilient lead (#178 stories 1/2): never open with a zero
               verdict. A month with contributions leads with what was kept/drawn;
               an untouched month leads with the income that's landed (or a neutral
@@ -193,7 +197,7 @@ export default async function Home({
               alike. `text-balance` keeps the display-face line from breaking
               awkwardly; the nbsp binds each figure to its verb so a number never
               orphans to a new line. */}
-          <h1 className="mt-3 text-balance font-heading text-hero font-semibold tracking-tight">
+          <p className="mt-3 text-balance font-heading text-hero font-semibold tracking-tight">
             {savingsTotal > 0 ? (
               <>
                 You kept{" "}
@@ -218,7 +222,7 @@ export default async function Home({
             ) : (
               <>Nothing tracked {rangeLower} yet.</>
             )}
-          </h1>
+          </p>
           <p className="mt-3 text-base text-muted-foreground">
             {ratePct === null ? (
               <>Add an income source to see your savings rate.</>
