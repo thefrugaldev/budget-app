@@ -78,4 +78,18 @@ describe("earlierYearsBand", () => {
       high: [7, 9, ...Array(10).fill(null)],
     });
   });
+
+  it("builds a missing month from the years that have it, and leaves it empty when none do", () => {
+    const rows = [row(2023, [5, null, null]), row(2024, [7, 3, null]), row(2025, [null, 8, null])];
+    expect(earlierYearsBand(rows, [2023, 2024, 2025])).toEqual({
+      years: [2023, 2024, 2025],
+      low: [5, 3, ...Array(10).fill(null)],
+      high: [7, 8, ...Array(10).fill(null)],
+    });
+  });
+
+  it("is empty when no row is in the range", () => {
+    const band = earlierYearsBand([row(2026, [1, 2])], [2023]);
+    expect(band).toEqual({ years: [], low: Array(12).fill(null), high: Array(12).fill(null) });
+  });
 });

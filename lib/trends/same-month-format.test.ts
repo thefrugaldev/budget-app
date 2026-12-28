@@ -78,6 +78,13 @@ describe("sameMonthSummary", () => {
     );
   });
 
+  it("labels the month in progress so far (#236 story 21)", () => {
+    expect(sameMonthSummary(comparison("2026-06", 2), "2026-06", "2026-06")).toBe(
+      "June 2026 so far: $1,500. Compared with the same month in 2 earlier years.",
+    );
+    expect(sameMonthSummary(comparison("2026-06", 2), "2026-12", "2026-12")).toMatch(/^June 2026: /);
+  });
+
   it("uses the singular for one year", () => {
     expect(sameMonthSummary(comparison("2026-06", 1), "2026-12")).toContain("in 1 earlier year.");
   });
