@@ -1,6 +1,6 @@
 import { fmt, fmtSignedPct } from "@/lib/budget";
 import type { LineSeries, PointDetail } from "@/types/charts";
-import type { YearExpenseTotals, YearMonthSeries } from "@/types/trends";
+import type { YearExpenseTotals, YearMonthBand, YearMonthSeries } from "@/types/trends";
 
 import { isYearInProgress } from "./in-progress";
 
@@ -124,12 +124,21 @@ export function yearMonthValue(value: number, year: number, monthIndex: number, 
  * Hover/focus text for one month across the years (C7, C8): the month's
  * name, then each year's value, newest first. A month that hasn't happened
  * yet is left out, and the month in progress says "so far" (#236 chunk 7).
+ * With a `band` (#236 chunk 12), the earlier years' range follows: "2019–2025
+ * range $3,100–$6,800".
  */
-export function yearMonthDetail(rows: YearMonthSeries[], monthIndex: number, currentYm?: string): PointDetail {
+export function yearMonthDetail(
+  rows: YearMonthSeries[],
+  monthIndex: number,
+  currentYm?: string,
+  band?: YearMonthBand,
+): PointDetail {
   const lines = [...rows].reverse().flatMap((r) => {
     const v = r.values[monthIndex];
     return v === null || v === undefined ? [] : [`${r.year} ${yearMonthValue(v, r.year, monthIndex, currentYm)}`];
   });
+  const range = band && bandValue(band, monthIndex);
+  if (range) lines.push(`${earlierRangeLabel(band)} ${range}`);
   return { title: MONTHS_LONG[monthIndex], detail: lines.length > 0 ? lines.join("\n") : "No data" };
 }
 
@@ -178,4 +187,59 @@ export function monthlyExpensesSummary(rows: YearMonthSeries[], currentYm?: stri
   }
   const top = finished.reduce((best, p) => (p.v > best.v ? p : best));
   return `Highest month in ${year} so far: ${MONTHS_LONG[top.i]}, ${fmt(top.v)}.`;
+}
+
+/** "2019–2025 range" for the years a band spans (#236 chunk 12); "2024 range" for one. */
+export function earlierRangeLabel(band: YearMonthBand): string {
+  const first = band.years[0];
+  const last = band.years.at(-1);
+  if (first === undefined || last === undefined) return "Earlier years' range";
+  return `${first === last ? first : `${first}–${last}`} range`;
+}
+
+/** "$3,100–$6,800" for one month of a band, or `null` where it has none. */
+export function bandValue(band: YearMonthBand, monthIndex: number): string | null {
+  const low = band.low[monthIndex];
+  const high = band.high[monthIndex];
+  if (low === null || high === null || low === undefined || high === undefined) return null;
+  return `${fmt(low)}–${fmt(high)}`;
+}
+
+/** "January", "January and March", "January, March and June". */
+function monthList(indexes: number[]): string {
+  const names = indexes.map((i) => MONTHS_LONG[i]);
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/**
+ * Where the latest year falls outside the earlier years' range, in words
+ * (#236 chunk 12, story 39), so unusual months stand out without the band:
+ * "Above the 2019–2025 range in January and March; below it in June." or
+ * "Within the 2019–2025 range every month so far." The month in progress is
+ * left out, since a part-month can't fairly be called unusual. Empty when
+ * there is nothing to compare.
+ */
+export function rangeStandoutSentence(rows: YearMonthSeries[], band: YearMonthBand, currentYm?: string): string {
+  const latest = rows.at(-1);
+  if (!latest) return "";
+  const label = earlierRangeLabel(band);
+  const above: number[] = [];
+  const below: number[] = [];
+  let compared = 0;
+  latest.values.forEach((v, i) => {
+    const low = band.low[i];
+    const high = band.high[i];
+    if (v === null || low === null || high === null || isMonthCellInProgress(latest.year, i, currentYm)) return;
+    compared++;
+    if (v > high) above.push(i);
+    else if (v < low) below.push(i);
+  });
+  if (compared === 0) return "";
+  if (above.length === 0 && below.length === 0) return `Within the ${label} every month so far.`;
+  const parts = [
+    above.length > 0 ? `above the ${label} in ${monthList(above)}` : null,
+    below.length > 0 ? `below ${above.length > 0 ? "it" : `the ${label}`} in ${monthList(below)}` : null,
+  ].filter((p): p is string => p !== null);
+  const text = parts.join("; ");
+  return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }

@@ -14,6 +14,7 @@ import { SameMonthEachYear } from "@/components/trends/net-worth/SameMonthEachYe
 import { RollingSavedVsSpent } from "@/components/trends/saving/RollingSavedVsSpent";
 import { SavingsRateByYear } from "@/components/trends/saving/SavingsRateByYear";
 import { ExpensesPerYear } from "@/components/trends/spending/ExpensesPerYear";
+import { CompareControl } from "@/components/trends/CompareControl";
 import { MonthlyExpensesByYear } from "@/components/trends/spending/MonthlyExpensesByYear";
 import { SpendingPace } from "@/components/trends/spending/SpendingPace";
 import { currentMonthKey } from "@/lib/budget";
@@ -31,6 +32,7 @@ import {
   TRENDS_SECTIONS,
   chartAvailability,
   growthRangeOptions,
+  compareChoices,
   growthSources,
   monthOfYm,
   monthlyFlows,
@@ -165,9 +167,18 @@ function chartFor(
         </Suspense>
       );
     case "C7":
-      return <SpendingPace flows={flows} currentYm={currentYm} />;
+      // Both read the shared Compare with choice from the URL (#236 chunk 12).
+      return (
+        <Suspense fallback={null}>
+          <SpendingPace flows={flows} currentYm={currentYm} />
+        </Suspense>
+      );
     case "C8":
-      return <MonthlyExpensesByYear flows={flows} currentYm={currentYm} />;
+      return (
+        <Suspense fallback={null}>
+          <MonthlyExpensesByYear flows={flows} currentYm={currentYm} />
+        </Suspense>
+      );
     case "C9":
       // Reads its range from the URL.
       return (
@@ -243,6 +254,11 @@ function controlsFor(
         defaultMonth={monthOfYm(flows.lastYm)}
       />
     );
+  } else if ((id === "C7" || id === "C8") && flows) {
+    // One Compare with param drives both spending charts, so each card's
+    // control changes both (#236 chunk 12).
+    const { choosable, rangeYears } = compareChoices(monthly);
+    controls = <CompareControl chart={title} choosable={choosable} rangeYears={rangeYears} />;
   }
   return controls && <Suspense fallback={null}>{controls}</Suspense>;
 }

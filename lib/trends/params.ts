@@ -1,4 +1,6 @@
-import type { GrowthPeriod, TrendsRange } from "@/types/trends";
+import type { GrowthPeriod, TrendsCompare, TrendsRange } from "@/types/trends";
+
+import { MAX_COMPARE_YEARS } from "./compare";
 
 import { TRENDS_RANGES } from "./range";
 
@@ -26,6 +28,11 @@ export const TRENDS_PARAMS = {
   changeRange: "change-range",
   /** Where growth came from (C4, C5), Monthly and Rolling 12 only: how far back (#236). */
   growthRange: "growth-range",
+  /**
+   * Spending pace and Monthly expenses by year (C7, C8), shared: what this
+   * year is compared with, "range" or chosen years "2024,2021" (#236 chunk 12).
+   */
+  compare: "compare",
 } as const;
 
 /** Net worth over time opens on its whole history (#236). */
@@ -89,4 +96,32 @@ export function parsePeriodParam(raw: string | null): GrowthPeriod {
 /** A Trends range; anything else falls back. */
 export function parseRangeParam(raw: string | null, fallback: TrendsRange): TrendsRange {
   return TRENDS_RANGES.find((r) => r === raw) ?? fallback;
+}
+
+/**
+ * Compare with for the spending charts (#236 chunk 12): `"range"` for the
+ * earlier years' range when `rangeAvailable`, or a comma-separated list of
+ * years, kept to those in `choosable` (deduplicated, newest first, at most
+ * `MAX_COMPARE_YEARS`). Anything else, or a list with no usable year, is
+ * the default: the last 2 years.
+ */
+export function parseCompareParam(
+  raw: string | null,
+  choosable: readonly number[],
+  rangeAvailable: boolean,
+): TrendsCompare {
+  if (raw === "range") return rangeAvailable ? { kind: "range" } : { kind: "last2" };
+  if (raw === null || !/^\d{4}(,\d{4})*$/.test(raw)) return { kind: "last2" };
+  const years = [...new Set(raw.split(",").map(Number))]
+    .filter((y) => choosable.includes(y))
+    .sort((a, b) => b - a)
+    .slice(0, MAX_COMPARE_YEARS);
+  return years.length > 0 ? { kind: "years", years } : { kind: "last2" };
+}
+
+/** The URL value for a Compare with choice; `null` (no param) for the default. */
+export function compareParamValue(compare: TrendsCompare): string | null {
+  if (compare.kind === "range") return "range";
+  if (compare.kind === "years") return compare.years.join(",");
+  return null;
 }

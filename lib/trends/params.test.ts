@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { growthDefaultRange, monthOfYm, parseMonthParam, parsePeriodParam, parseRangeParam, parseYearsBackParam } from "./params";
+import {
+  compareParamValue,
+  growthDefaultRange,
+  monthOfYm,
+  parseCompareParam, parseMonthParam, parsePeriodParam, parseRangeParam,
+  parseYearsBackParam,
+} from "./params";
 
 describe("monthOfYm", () => {
   it("reads the calendar month", () => {
@@ -82,5 +88,32 @@ describe("growthDefaultRange", () => {
     expect(growthDefaultRange("monthly")).toBe("3y");
     expect(growthDefaultRange("rolling12")).toBe("5y");
     expect(growthDefaultRange("yearly")).toBe("all");
+  });
+});
+
+describe("parseCompareParam", () => {
+  const choosable = [2025, 2024, 2023, 2022, 2021];
+
+  it("defaults to the last 2 years", () => {
+    expect(parseCompareParam(null, choosable, true)).toEqual({ kind: "last2" });
+    expect(parseCompareParam("nonsense", choosable, true)).toEqual({ kind: "last2" });
+  });
+
+  it("reads the range only when it's available", () => {
+    expect(parseCompareParam("range", choosable, true)).toEqual({ kind: "range" });
+    expect(parseCompareParam("range", choosable, false)).toEqual({ kind: "last2" });
+  });
+
+  it("keeps chosen years it can draw, deduplicated, newest first, at most 3", () => {
+    expect(parseCompareParam("2022,2024", choosable, true)).toEqual({ kind: "years", years: [2024, 2022] });
+    expect(parseCompareParam("2021,2021,1999", choosable, true)).toEqual({ kind: "years", years: [2021] });
+    expect(parseCompareParam("2021,2022,2023,2024", choosable, true)).toEqual({ kind: "years", years: [2024, 2023, 2022] });
+    expect(parseCompareParam("1999", choosable, true)).toEqual({ kind: "last2" });
+  });
+
+  it("round-trips through compareParamValue, with no param for the default", () => {
+    expect(compareParamValue({ kind: "last2" })).toBeNull();
+    expect(compareParamValue({ kind: "range" })).toBe("range");
+    expect(compareParamValue({ kind: "years", years: [2024, 2022] })).toBe("2024,2022");
   });
 });

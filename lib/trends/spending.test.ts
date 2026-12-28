@@ -71,8 +71,9 @@ describe("monthly and running expenses by year", () => {
     "2026-03",
   );
 
-  it("running totals default to the last three years and stop after the latest month", () => {
-    const series = runningExpensesByYear(points);
+  it("running totals cover all years by default and stop after the latest month", () => {
+    const series = runningExpensesByYear(points, 3);
+    expect(runningExpensesByYear(points).map((s) => s.year)).toEqual([2023, 2024, 2025, 2026]);
     expect(series.map((s) => s.year)).toEqual([2024, 2025, 2026]);
     expect(series[0].values).toEqual([100, 100, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150]);
     expect(series[2].values).toEqual([40, 35, 35, null, null, null, null, null, null, null, null, null]);

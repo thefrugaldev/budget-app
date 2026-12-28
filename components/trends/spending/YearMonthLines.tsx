@@ -3,7 +3,18 @@
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { MultiLineChart } from "@/components/charts/MultiLineChart";
 import { TRENDS_COLORS, yearTones } from "@/components/trends/trends-colors";
-import { MONTH_AXIS_LABELS, yearLines, yearMonthDetail, yearMonthValue } from "@/lib/trends";
+import { useTrendsCompare } from "@/hooks/useTrendsCompare";
+import {
+  MONTH_AXIS_LABELS,
+  bandValue,
+  comparedRows,
+  earlierRangeLabel,
+  earlierYearsBand,
+  rangeStandoutSentence,
+  yearLines,
+  yearMonthDetail,
+  yearMonthValue,
+} from "@/lib/trends";
 import type { YearMonthSeries } from "@/types/trends";
 
 /**
@@ -15,23 +26,42 @@ import type { YearMonthSeries } from "@/types/trends";
  * a dashed segment and a hollow marker, and says "so far" in the tooltip and
  * table (#236 chunk 7). The newest year is drawn in the spending tone and
  * earlier years in fading neutral tints (#236 chunk 8).
+ *
+ * Compare with (#236 chunk 12) decides the other years, from the shared URL
+ * param, so both charts follow one choice: the last 2 years, chosen years, or
+ * the earlier years' range. The range is a neutral band behind this year's
+ * line (`LineBand`), named in the legend, given in the tooltip and table, and
+ * the summary says in words which months fall outside it.
  */
 export function YearMonthLines({
-  rows,
+  rows: allRows,
+  choosable,
+  rangeYears,
   name,
-  summary,
+  summarize,
   currentYm,
 }: {
-  /** The years to draw, oldest first, as `lib/trends` returns them. */
+  /** Every year with data, oldest first, as `lib/trends` returns them. */
   rows: YearMonthSeries[];
+  /** What Compare with offers (`compareChoices`). */
+  choosable: number[];
+  rangeYears: number[];
   /** What the chart shows, for its aria-label and table caption. */
   name: string;
-  summary: string;
+  /** The summary sentence for the years drawn. */
+  summarize: (rows: YearMonthSeries[]) => string;
   /** The month the page renders in, "YYYY-MM": its period draws and reads "so far" (#236 chunk 7). */
   currentYm: string;
 }) {
+  const [compare] = useTrendsCompare(choosable, rangeYears.length > 0);
+  const rows = comparedRows(allRows, compare);
   if (rows.length === 0) return null;
+  const band = compare.kind === "range" ? earlierYearsBand(allRows, rangeYears) : undefined;
   const lines = yearLines(rows, yearTones(TRENDS_COLORS.spent, rows.length), currentYm);
+  const rangeLabel = band ? earlierRangeLabel(band) : null;
+  const summary = [summarize(rows), band ? rangeStandoutSentence(rows, band, currentYm) : ""]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <>
@@ -41,19 +71,24 @@ export function YearMonthLines({
         // Every month when they fit (short names); a phone thins them evenly.
         maxLabels={MONTH_AXIS_LABELS.length}
         series={lines}
+        bands={band ? [{ key: "range", upper: band.high, lower: band.low, colorClass: TRENDS_COLORS.secondary }] : []}
+        bandLegend={rangeLabel ? [{ key: "range", label: rangeLabel, colorClass: TRENDS_COLORS.secondary }] : []}
         ariaLabel={`${name}. ${summary}`}
-        detail={(i) => yearMonthDetail(rows, i, currentYm)}
+        detail={(i) => yearMonthDetail(rows, i, currentYm, band)}
       />
       <ChartDataTable
         caption={name}
-        columns={["Month", ...lines.map((l) => l.label)]}
+        columns={["Month", ...lines.map((l) => l.label), ...(rangeLabel ? [rangeLabel] : [])]}
         rows={MONTH_AXIS_LABELS.map((month, i) => ({
           key: month,
           header: month,
-          cells: lines.map((l) => {
-            const v = l.values[i];
-            return v === null || v === undefined ? "—" : yearMonthValue(v, Number(l.key), i, currentYm);
-          }),
+          cells: [
+            ...lines.map((l) => {
+              const v = l.values[i];
+              return v === null || v === undefined ? "—" : yearMonthValue(v, Number(l.key), i, currentYm);
+            }),
+            ...(band ? [bandValue(band, i) ?? "—"] : []),
+          ],
         }))}
       />
     </>
