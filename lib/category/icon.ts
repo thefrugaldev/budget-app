@@ -20,8 +20,10 @@ import {
   CarTaxiFront,
   Carrot,
   Cat,
+  ChartCandlestick,
   ChartLine,
   CircleDollarSign,
+  CircleEllipsis,
   Clapperboard,
   Coffee,
   Coins,
@@ -29,6 +31,7 @@ import {
   CreditCard,
   Dog,
   Droplet,
+  Droplets,
   Dumbbell,
   Flame,
   Footprints,
@@ -39,6 +42,7 @@ import {
   Glasses,
   GraduationCap,
   Guitar,
+  Hammer,
   HandCoins,
   HandHeart,
   Heart,
@@ -64,9 +68,11 @@ import {
   Popcorn,
   Printer,
   Receipt,
+  Recycle,
   Sandwich,
   School,
   Scissors,
+  Shield,
   ShieldCheck,
   Shirt,
   ShoppingBag,
@@ -74,6 +80,7 @@ import {
   Ship,
   Siren,
   Smartphone,
+  Smile,
   Sofa,
   Soup,
   Sparkles,
@@ -93,12 +100,14 @@ import {
   Umbrella,
   Users,
   Utensils,
+  UtensilsCrossed,
   Wallet,
   Watch,
   Wheat,
   Wifi,
   Wine,
   Wrench,
+  Zap,
 } from "lucide-react";
 
 /**
@@ -106,9 +115,10 @@ import {
  * a lucide icon name in `Category.icon`; the picker can choose from the entire
  * lucide set (see `icon-catalog.ts`).
  *
- * This module bundles only a curated ~100-icon set — the seed categories plus
- * common budget concepts — so the broad render path (Pulse cards, pills, etc.)
- * stays tiny and renders instantly. A category whose chosen icon is outside
+ * This module bundles only a curated ~110-icon set — the seed categories, the
+ * icons the household's real categories use, and common budget concepts — so
+ * the broad render path (Pulse cards, pills, etc.) stays tiny and renders
+ * instantly. A category whose chosen icon is outside
  * this set renders via the lazily-loaded catalogue (`CategoryIcon` →
  * `LazyLucideIcon`), so every icon is still supported, just deferred.
  */
@@ -214,6 +224,18 @@ const RENDER_ICONS: Readonly<Record<string, LucideIcon>> = {
   Star,
   Tag,
   CircleDollarSign,
+  // Icons the household's own categories use (picked from the full catalogue
+  // at import). Bundled so they render with the page instead of popping in
+  // once the ~170KB catalogue chunk arrives.
+  UtensilsCrossed,
+  Shield,
+  Zap,
+  Droplets,
+  Hammer,
+  CircleEllipsis,
+  Smile,
+  Recycle,
+  ChartCandlestick,
 };
 
 /** Fallback for a missing/unknown icon — a neutral money glyph, never blank. */
