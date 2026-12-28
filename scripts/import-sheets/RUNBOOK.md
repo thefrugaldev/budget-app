@@ -213,13 +213,20 @@ client-side (libsodium sealed box) before it reaches GitHub, injected only as an
 env var, and never echoed by the workflow. One-time setup and the secret command
 are documented in `backups/README.md` in the archive repo.
 
+Archives are filed by year: `backups/2026/`, `backups/2027/`, and so on. The
+workflow does this itself; a manual dump must too, so nothing lands loose in
+`backups/`.
+
 **Manual (before any bulk write / re-apply):** from the archive repo checkout,
-with prod `MONGODB_URI` from the secret store (never hard-coded):
+with prod `MONGODB_URI` from the secret store (never hard-coded). Around a bulk
+write, take a pair named for the change, `…-before-<change>` and
+`…-after-<change>`:
 
 ```
+mkdir -p backups/$(date +%Y)
 mongodump --uri "$MONGODB_URI" --db budget \
-  --archive=backups/budget-prod-$(date +%Y-%m-%d).archive.gz --gzip
-git add backups/ && git commit -m "Backup $(date +%Y-%m-%d)" && git push
+  --archive=backups/$(date +%Y)/budget-prod-$(date +%Y-%m-%d)-before-<change>.archive.gz --gzip
+git add backups/ && git commit -m "Backup before <change> ($(date +%Y-%m-%d))" && git push
 ```
 
 **Cadence:** the monthly job is the baseline (aligned with the net-worth
@@ -231,7 +238,7 @@ check-in, the natural heartbeat of hand-entered data); take an extra manual dump
 Restore replaces the database contents from an archive:
 
 ```
-mongorestore --uri "$MONGODB_URI" --archive=backups/<file>.archive.gz \
+mongorestore --uri "$MONGODB_URI" --archive=backups/<year>/<file>.archive.gz \
   --gzip --drop --noIndexRestore
 ```
 
