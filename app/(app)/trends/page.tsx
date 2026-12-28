@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 
 import { MonthControl } from "@/components/trends/MonthControl";
-import { PeriodControl } from "@/components/trends/PeriodControl";
 import { RangeControl } from "@/components/trends/RangeControl";
 import { TrendsChartCard } from "@/components/trends/TrendsChartCard";
 import { TrendsSection } from "@/components/trends/TrendsSection";
+import { GrowthControls } from "@/components/trends/net-worth/GrowthControls";
 import { GrowthSources } from "@/components/trends/net-worth/GrowthSources";
 import { MonthlyNetWorthChange } from "@/components/trends/net-worth/MonthlyNetWorthChange";
 import { NetWorthOverTime } from "@/components/trends/net-worth/NetWorthOverTime";
@@ -24,13 +24,18 @@ import { listCategoryTargets } from "@/lib/repositories/category-targets";
 import { listSnapshots } from "@/lib/repositories/snapshots";
 import { listAllTransactions } from "@/lib/repositories/transactions";
 import {
+  CHANGE_DEFAULT_RANGE,
   NET_WORTH_DEFAULT_RANGE,
   ROLLING_DEFAULT_RANGE,
   TRENDS_PARAMS,
   TRENDS_SECTIONS,
   chartAvailability,
+  growthRangeOptions,
+  growthSources,
   monthOfYm,
   monthlyFlows,
+  monthlyNetWorthChange,
+  rangeMonths,
   rangeOptions,
   rollingFlows,
   savingsRateByYear,
@@ -126,7 +131,12 @@ function chartFor(
         </Suspense>
       );
     case "C2":
-      return <MonthlyNetWorthChange series={series} />;
+      // Reads its range from the URL.
+      return (
+        <Suspense fallback={null}>
+          <MonthlyNetWorthChange series={series} />
+        </Suspense>
+      );
     case "C3":
       // Reads its month and years-back from the URL, so it needs a Suspense boundary.
       return (
@@ -135,7 +145,7 @@ function chartFor(
         </Suspense>
       );
     case "C4-C5":
-      // Reads its period from the URL, so it needs a Suspense boundary too.
+      // Reads its period and range from the URL, so it needs a Suspense boundary too.
       return (
         <Suspense fallback={null}>
           <GrowthSources series={series} flows={flows} />
@@ -198,10 +208,27 @@ function controlsFor(
         defaultRange={ROLLING_DEFAULT_RANGE}
       />
     );
+  } else if (id === "C2" && netWorth) {
+    controls = (
+      <RangeControl
+        chart={title}
+        param={TRENDS_PARAMS.changeRange}
+        options={rangeOptions(monthlyNetWorthChange(series), rangeMonths)}
+        defaultRange={CHANGE_DEFAULT_RANGE}
+      />
+    );
   } else if (id === "C3" && netWorth) {
     controls = <SameMonthControls series={series} />;
   } else if (id === "C4-C5") {
-    controls = <PeriodControl />;
+    controls = (
+      <GrowthControls
+        chart={title}
+        options={{
+          monthly: growthRangeOptions(growthSources(series, monthly, "monthly"), "monthly"),
+          rolling12: growthRangeOptions(growthSources(series, monthly, "rolling12"), "rolling12"),
+        }}
+      />
+    );
   } else if (id === "C6" && flows) {
     controls = (
       <MonthControl

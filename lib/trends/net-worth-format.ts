@@ -1,6 +1,7 @@
-import { fmt, fmtSignedPct, monthLabel } from "@/lib/budget";
+import { fmt, fmtSignedPct, monthLabel, shiftMonth } from "@/lib/budget";
+import { direction } from "@/lib/charts/columns";
 import type { NetWorthPoint } from "@/types/net-worth";
-import type { TrendsRange } from "@/types/trends";
+import type { NetWorthChange, TrendsRange } from "@/types/trends";
 
 import { rangeSpanWords } from "./range";
 
@@ -24,4 +25,21 @@ export function netWorthRangeSummary(window: NetWorthPoint[], range: TrendsRange
     `From ${fmt(first.net)} in ${monthLabel(first.ym)} to ${fmt(last.net)} in ${monthLabel(last.ym)}, ` +
     `${moved}${span ? ` ${span}` : ""}.`
   );
+}
+
+const months = (n: number, word: string) => `${n} ${word} month${n === 1 ? "" : "s"}`;
+
+/**
+ * One sentence on the monthly changes drawn (C2; #236 chunk 6), oldest first:
+ * "22 up months and 14 down months over the last 3 years." For All the span
+ * is the month the history starts, before the first change: "… since May
+ * 2019." Empty when there are no changes. Pure.
+ */
+export function monthlyChangeSummary(changes: NetWorthChange[], range: TrendsRange): string {
+  const first = changes[0];
+  if (!first) return "";
+  const up = changes.filter((c) => direction(c.change) === "up").length;
+  const down = changes.filter((c) => direction(c.change) === "down").length;
+  const span = rangeSpanWords(range) ?? `since ${monthLabel(shiftMonth(first.ym, -1))}`;
+  return `${months(up, "up")} and ${months(down, "down")} ${span}.`;
 }

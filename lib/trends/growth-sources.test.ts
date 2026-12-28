@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { Category, Transaction } from "@/types/budget";
 import type { NetWorthPoint } from "@/types/net-worth";
 
-import { growthSources, monthlyFlows } from ".";
+import { growthRangeOptions, growthRangeWindow, growthSources, monthlyFlows } from ".";
+import { shiftMonth } from "@/lib/budget";
+import type { GrowthSource } from "@/types/trends";
 
 const groceries: Category = { id: "groc", name: "Groceries", kind: "expense", activeFrom: "2019-01" };
 const hysa: Category = { id: "hysa", name: "HYSA", kind: "savings", activeFrom: "2019-01" };
@@ -107,5 +109,38 @@ describe("growthSources", () => {
   it("gives no rolling periods until 12 months are covered", () => {
     const flows = monthlyFlows([tx("hysa", "2026-01-01", 1)], cats, "2026-06");
     expect(growthSources(series("2026-01", [1, 2, 3, 4, 5, 6]), flows, "rolling12")).toEqual([]);
+  });
+});
+
+describe("growth range", () => {
+  /** `count` periods ending December 2026, keyed by their last month. */
+  const periods = (count: number): GrowthSource[] =>
+    Array.from({ length: count }, (_, i) => {
+      const toYm = shiftMonth("2026-12", i - count + 1);
+      return { key: toYm, fromYm: toYm, toYm, change: 1, saved: 1, market: 0 };
+    });
+
+  it("keeps exactly 36 months of Monthly periods for 3Y", () => {
+    const w = growthRangeWindow(periods(84), "monthly", "3y");
+    expect(w).toHaveLength(36);
+    expect(w[0].toYm).toBe("2024-01");
+  });
+
+  it("keeps both ends of a Rolling 12 window, like Saved vs. spent", () => {
+    const w = growthRangeWindow(periods(73), "rolling12", "5y");
+    expect(w).toHaveLength(61);
+    expect(w[0].toYm).toBe("2021-12");
+  });
+
+  it("ignores the range for Yearly", () => {
+    const years = periods(7);
+    expect(growthRangeWindow(years, "yearly", "1y")).toBe(years);
+    expect(growthRangeOptions(years, "yearly")).toEqual(["all"]);
+  });
+
+  it("offers the ranges each view can trim", () => {
+    expect(growthRangeOptions(periods(84), "monthly")).toEqual(["1y", "3y", "5y", "all"]);
+    // 61 rolling periods are exactly 5 years end to end, so 5Y would draw them all.
+    expect(growthRangeOptions(periods(61), "rolling12")).toEqual(["1y", "3y", "all"]);
   });
 });

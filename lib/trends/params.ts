@@ -22,6 +22,10 @@ export const TRENDS_PARAMS = {
   netWorthRange: "nw-range",
   /** Saved vs. spent (C9): how far back, 1y / 3y / 5y / all (#236). */
   rollingRange: "rolling-range",
+  /** Monthly change (C2): how far back, 1y / 3y / 5y / all (#236). */
+  changeRange: "change-range",
+  /** Where growth came from (C4, C5), Monthly and Rolling 12 only: how far back (#236). */
+  growthRange: "growth-range",
 } as const;
 
 /** Net worth over time opens on its whole history (#236). */
@@ -29,6 +33,20 @@ export const NET_WORTH_DEFAULT_RANGE: TrendsRange = "all";
 
 /** Saved vs. spent opens on its whole history (#236). */
 export const ROLLING_DEFAULT_RANGE: TrendsRange = "all";
+
+/** Monthly change opens on 3 years, so its columns stay wide enough to read (#236 story 8). */
+export const CHANGE_DEFAULT_RANGE: TrendsRange = "3y";
+
+/**
+ * Where growth came from's default range, by period (#236): Monthly opens on 3
+ * years and Rolling 12 on 5. Yearly takes no range, so it draws everything.
+ * The two views share one param, so a range chosen in one carries to the other.
+ */
+export function growthDefaultRange(period: GrowthPeriod): TrendsRange {
+  if (period === "monthly") return "3y";
+  if (period === "rolling12") return "5y";
+  return "all";
+}
 
 export const GROWTH_PERIODS: readonly GrowthPeriod[] = ["yearly", "monthly", "rolling12"];
 

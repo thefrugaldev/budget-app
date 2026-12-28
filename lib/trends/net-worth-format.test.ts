@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { netWorthRangeSummary } from "./net-worth-format";
+import { monthlyChangeSummary, netWorthRangeSummary } from "./net-worth-format";
 
 const p = (ym: string, net: number) => ({ ym, net });
 
@@ -32,5 +32,26 @@ describe("netWorthRangeSummary", () => {
   it("names the one month, or nothing", () => {
     expect(netWorthRangeSummary([p("2026-12", 5_000)], "all")).toBe("$5,000 in December 2026.");
     expect(netWorthRangeSummary([], "all")).toBe("");
+  });
+});
+
+describe("monthlyChangeSummary", () => {
+  const c = (ym: string, change: number) => ({ ym, net: 0, change });
+
+  it("counts up and down months over a trailing range", () => {
+    expect(monthlyChangeSummary([c("2024-01", 500), c("2024-02", -200), c("2024-03", 300)], "3y")).toBe(
+      "2 up months and 1 down month over the last 3 years.",
+    );
+    expect(monthlyChangeSummary([c("2026-12", 500)], "1y")).toBe("1 up month and 0 down months over the last year.");
+  });
+
+  it("dates All from the month before the first change", () => {
+    expect(monthlyChangeSummary([c("2019-06", 500), c("2019-07", 0)], "all")).toBe(
+      "1 up month and 0 down months since May 2019.",
+    );
+  });
+
+  it("is empty with no changes", () => {
+    expect(monthlyChangeSummary([], "all")).toBe("");
   });
 });

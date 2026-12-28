@@ -72,6 +72,29 @@ describe("growthSourcesSummary", () => {
     ).toBe("August 2026: net worth down $10,000, of which +$5,000 you saved and −$15,000 market and other growth.");
   });
 
+  it("adds the months' total over the range for Monthly", () => {
+    const sources = [
+      source({ key: "2026-11", fromYm: "2026-11", toYm: "2026-11", change: 3_000, saved: 2_000, market: 1_000 }),
+      source({ key: "2026-12", fromYm: "2026-12", toYm: "2026-12", change: -1_000, saved: 2_000, market: -3_000 }),
+    ];
+    expect(growthSourcesSummary(sources, "monthly", "3y")).toBe(
+      "December 2026: net worth down $1,000, of which +$2,000 you saved and −$3,000 market and other growth. " +
+        "Over the last 3 years: net worth up $2,000, of which +$4,000 you saved and −$2,000 market and other growth.",
+    );
+    expect(growthSourcesSummary(sources, "monthly")).toMatch(/ Since November 2026: net worth up \$2,000,/);
+  });
+
+  it("adds the first period drawn for Rolling 12, without summing the overlap", () => {
+    const sources = [
+      source({ key: "2021-12", fromYm: "2021-01", toYm: "2021-12", change: 50_000, saved: 30_000, market: 20_000 }),
+      source({ key: "2026-12", fromYm: "2026-01", toYm: "2026-12" }),
+    ];
+    expect(growthSourcesSummary(sources, "rolling12", "5y")).toBe(
+      "12 months to December 2026: net worth up $80,000, of which +$60,000 you saved and +$20,000 market and other growth. " +
+        "12 months to December 2021: net worth up $50,000, of which +$30,000 you saved and +$20,000 market and other growth.",
+    );
+  });
+
   it("is empty with no periods", () => {
     expect(growthSourcesSummary([], "yearly")).toBe("");
   });

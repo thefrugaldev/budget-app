@@ -1,6 +1,8 @@
 import { fmt, fmtSigned, formatMonthSpan, monthLabel, monthShortYear } from "@/lib/budget";
 import type { PointDetail } from "@/types/charts";
-import type { GrowthPeriod, GrowthSource } from "@/types/trends";
+import type { GrowthPeriod, GrowthSource, TrendsRange } from "@/types/trends";
+
+import { rangeSpanWords } from "./range";
 
 /**
  * Words for the growth-sources chart (#216 C4, C5; stories 16, 17): period
@@ -49,18 +51,48 @@ export function growthSourceDetail(source: GrowthSource, period: GrowthPeriod): 
   };
 }
 
-/**
- * One sentence on the latest period: "2026: net worth up $80,000, of which
- * +$60,000 you saved and +$20,000 market and other growth." Empty when there
- * are no periods.
- */
-export function growthSourcesSummary(sources: GrowthSource[], period: GrowthPeriod): string {
-  const latest = sources.at(-1);
-  if (!latest) return "";
-  const name = growthPeriodName(latest, period);
-  const change = changeWords(latest.change);
+/** "net worth up $8,000, of which +$6,000 you saved and +$2,000 market and other growth". */
+function splitWords(source: Pick<GrowthSource, "change" | "saved" | "market">): string {
+  const change = changeWords(source.change);
   return (
-    `${name}: ${change.charAt(0).toLowerCase()}${change.slice(1)}, of which ` +
-    `${fmtSigned(latest.saved)} you saved and ${fmtSigned(latest.market)} market and other growth.`
+    `${change.charAt(0).toLowerCase()}${change.slice(1)}, of which ` +
+    `${fmtSigned(source.saved)} you saved and ${fmtSigned(source.market)} market and other growth`
   );
+}
+
+/**
+ * The summary over the periods drawn, oldest first. Always the latest period:
+ * "2026: net worth up $80,000, of which +$60,000 you saved and +$20,000 market
+ * and other growth." With more than one period drawn (#236 chunk 6), a second
+ * sentence covers the window the Range chose:
+ *
+ *   - Monthly adds the months' total: "Over the last 3 years: net worth up …"
+ *     ("Since January 2020: …" for All).
+ *   - Rolling 12 adds the first period drawn, where the window starts: "12
+ *     months to December 2023: net worth up …". The periods overlap, so they
+ *     aren't summed.
+ *   - Yearly takes no range and stays one sentence.
+ *
+ * Empty when there are no periods. Pure.
+ */
+export function growthSourcesSummary(
+  sources: GrowthSource[],
+  period: GrowthPeriod,
+  range: TrendsRange = "all",
+): string {
+  const first = sources[0];
+  const latest = sources.at(-1);
+  if (!first || !latest) return "";
+  const head = `${growthPeriodName(latest, period)}: ${splitWords(latest)}.`;
+  if (sources.length < 2 || period === "yearly") return head;
+
+  if (period === "rolling12") return `${head} ${growthPeriodName(first, period)}: ${splitWords(first)}.`;
+
+  const total = sources.reduce(
+    (sum, s) => ({ change: sum.change + s.change, saved: sum.saved + s.saved, market: sum.market + s.market }),
+    { change: 0, saved: 0, market: 0 },
+  );
+  const span = rangeSpanWords(range);
+  const lead = span ? `${span.charAt(0).toUpperCase()}${span.slice(1)}` : `Since ${monthLabel(first.fromYm)}`;
+  return `${head} ${lead}: ${splitWords(total)}.`;
 }

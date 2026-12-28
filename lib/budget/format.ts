@@ -27,12 +27,14 @@ export function fmtSigned(amount: number): string {
 }
 
 /**
- * A fraction as a percentage to one decimal: `0.284` → `"28.4%"`. `null` (no
- * base to divide by) reads `"—"`.
+ * A fraction as a percentage to one decimal, with thousands grouped: `0.284` →
+ * `"28.4%"`, `12.018` → `"1,201.8%"`. `null` (no base to divide by) reads `"—"`.
  */
 export function fmtPct(fraction: number | null): string {
   if (fraction === null) return "—";
-  return `${(Math.round(fraction * 1000) / 10).toFixed(1)}%`;
+  // `|| 0` turns a rounded −0 into 0, so a tiny loss doesn't read "-0.0%".
+  const percent = Math.round(fraction * 1000) / 10 || 0;
+  return `${percent.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { monthOfYm, parseMonthParam, parsePeriodParam, parseRangeParam, parseYearsBackParam } from "./params";
+import { growthDefaultRange, monthOfYm, parseMonthParam, parsePeriodParam, parseRangeParam, parseYearsBackParam } from "./params";
 
 describe("monthOfYm", () => {
   it("reads the calendar month", () => {
@@ -74,5 +74,13 @@ describe("parseRangeParam", () => {
     for (const raw of [null, "", "2y", "1Y", "ALL", " 1y", "10y"]) {
       expect(parseRangeParam(raw, "3y")).toBe("3y");
     }
+  });
+});
+
+describe("growthDefaultRange", () => {
+  it("opens Monthly on 3 years, Rolling 12 on 5, and Yearly on everything", () => {
+    expect(growthDefaultRange("monthly")).toBe("3y");
+    expect(growthDefaultRange("rolling12")).toBe("5y");
+    expect(growthDefaultRange("yearly")).toBe("all");
   });
 });

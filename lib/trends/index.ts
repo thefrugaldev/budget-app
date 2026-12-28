@@ -13,7 +13,7 @@
  *   - growth-sources-format.ts  words for the growth-sources chart: period names, tooltips, summary (C4–C5)
  *   - coverage.ts        how much history each source has, and whether a chart is ready
  *   - catalog.ts         the page's sections and charts: titles, one-liners, requirements
- *   - net-worth-format.ts  words for net worth over time: the range summary (C1)
+ *   - net-worth-format.ts  words for net worth over time and monthly change: range summaries (C1, C2)
  *   - range.ts           the 1Y / 3Y / 5Y / All window for month-by-month charts
  *   - params.ts          URL params for the per-chart controls
  */
@@ -42,15 +42,15 @@ export {
   savingsRateSummary,
 } from "./saving-format";
 export { monthlyNetWorthChange, sameMonthComparison } from "./net-worth";
-export { netWorthRangeSummary } from "./net-worth-format";
-export { rangeLabel, rangeOptions, rangeWindow, resolveRange } from "./range";
+export { monthlyChangeSummary, netWorthRangeSummary } from "./net-worth-format";
+export { rangeLabel, rangeMonths, rangeOptions, rangeWindow, resolveRange } from "./range";
 export {
   growthSinceAmount,
   growthSincePercent,
   sameMonthPointDetail,
   sameMonthSummary,
 } from "./same-month-format";
-export { growthSources } from "./growth-sources";
+export { growthRangeOptions, growthRangeWindow, growthSources } from "./growth-sources";
 export {
   CHANGE_LABEL,
   MARKET_LABEL,
@@ -63,10 +63,12 @@ export {
 export { chartAvailability, trendsCoverage } from "./coverage";
 export { TRENDS_SECTIONS } from "./catalog";
 export {
+  CHANGE_DEFAULT_RANGE,
   GROWTH_PERIODS,
   NET_WORTH_DEFAULT_RANGE,
   ROLLING_DEFAULT_RANGE,
   TRENDS_PARAMS,
+  growthDefaultRange,
   monthOfYm,
   parseMonthParam,
   parsePeriodParam,

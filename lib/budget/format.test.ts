@@ -39,6 +39,7 @@ describe("fmtSignedPct", () => {
     expect(fmtSignedPct(0.22299)).toBe("+22.3%");
     expect(fmtSignedPct(-0.25)).toBe("−25.0%");
     expect(fmtSignedPct(9.7914)).toBe("+979.1%");
+    expect(fmtSignedPct(12.018)).toBe("+1,201.8%");
   });
 
   it("leaves a change that rounds to zero unsigned", () => {
@@ -56,6 +57,11 @@ describe("fmtPct", () => {
     expect(fmtPct(0.28449)).toBe("28.4%");
     expect(fmtPct(0)).toBe("0.0%");
     expect(fmtPct(-0.05)).toBe("-5.0%");
+  });
+
+  it("groups thousands and never reads negative zero", () => {
+    expect(fmtPct(12.018)).toBe("1,201.8%");
+    expect(fmtPct(-0.0001)).toBe("0.0%");
   });
 
   it("reads a dash when there is nothing to divide by", () => {
