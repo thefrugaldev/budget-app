@@ -2,7 +2,7 @@
 
 import { fmtCompact } from "@/lib/budget";
 import { areaPath, linePath } from "@/lib/charts/path";
-import type { AxisFormat, PointDetail } from "@/types/charts";
+import type { AxisFormat, PointDetail, XTick } from "@/types/charts";
 
 import { LinePlot } from "./LinePlot";
 
@@ -29,6 +29,7 @@ export function LineChart({
   className = "text-primary",
   formatAxis = fmtCompact,
   formatPoint,
+  xTicks,
 }: {
   points: LinePoint[];
   /** Names the chart for screen readers (`role="img"`). Required — never unlabeled. */
@@ -43,6 +44,8 @@ export function LineChart({
   formatAxis?: AxisFormat;
   /** When set, each vertex becomes an interactive point revealing this content. */
   formatPoint?: (point: LinePoint, index: number, points: LinePoint[]) => PointDetail;
+  /** Year labels for a multi-year month axis (`yearTicks`); omit to stride over the labels. */
+  xTicks?: XTick[];
 }) {
   if (points.length === 0) return null;
 
@@ -54,6 +57,7 @@ export function LineChart({
       baseline={baseline}
       className={className}
       formatAxis={formatAxis}
+      xTicks={xTicks}
       detail={formatPoint ? (i) => formatPoint(points[i], i, points) : undefined}
       anchor={(i) => points[i].value}
     >

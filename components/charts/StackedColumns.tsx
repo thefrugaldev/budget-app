@@ -2,7 +2,7 @@
 
 import { fmt } from "@/lib/budget";
 import { spanRect, stackSigned } from "@/lib/charts/columns";
-import type { AxisFormat, ChartSeries, ColumnGroup, PointDetail } from "@/types/charts";
+import type { AxisFormat, ChartSeries, ColumnGroup, PointDetail, XTick } from "@/types/charts";
 
 import { ColumnPlot } from "./ColumnPlot";
 
@@ -26,6 +26,7 @@ export function StackedColumns({
   formatAxis,
   formatValue = fmt,
   formatGroup,
+  xTicks,
 }: {
   groups: ColumnGroup[];
   /** One entry per segment, in the same order as each group's `values`. */
@@ -37,6 +38,8 @@ export function StackedColumns({
   formatAxis?: AxisFormat;
   formatValue?: (value: number) => string;
   formatGroup?: (group: ColumnGroup, index: number) => PointDetail;
+  /** Year labels for a multi-year month axis (`yearTicks`); omit to stride over the labels. */
+  xTicks?: XTick[];
 }) {
   const stacks = groups.map((g) => stackSigned(g.values));
   const totals = groups.map((g) => g.values.reduce<number>((s, v) => s + (v ?? 0), 0));
@@ -61,6 +64,7 @@ export function StackedColumns({
       ariaLabel={ariaLabel}
       detail={detail}
       formatAxis={formatAxis}
+      xTicks={xTicks}
     >
       {(geo) => {
         const width = Math.max(4, geo.slot * 0.6);

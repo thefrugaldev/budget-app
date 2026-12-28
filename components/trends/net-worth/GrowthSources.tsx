@@ -5,6 +5,7 @@ import { ChartLegend } from "@/components/charts/ChartLegend";
 import { StackedColumns } from "@/components/charts/StackedColumns";
 import { useSearchParam } from "@/hooks/useSearchParam";
 import { fmtSigned } from "@/lib/budget";
+import { yearTicks } from "@/lib/charts/year-ticks";
 import {
   CHANGE_LABEL,
   MARKET_LABEL,
@@ -59,6 +60,7 @@ export function GrowthSources({
         series={SERIES}
         ariaLabel={`Where net worth growth came from. ${summary}`}
         showTotal
+        xTicks={period === "yearly" ? undefined : yearTicks(sources.map((s) => s.toYm))}
         totalLabel={CHANGE_LABEL}
         formatGroup={(_, i) => growthSourceDetail(sources[i], period)}
       />
