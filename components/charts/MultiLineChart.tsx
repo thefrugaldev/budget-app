@@ -1,19 +1,18 @@
 "use client";
 
 import { fmt, fmtCompact } from "@/lib/budget";
-import { spreadLabels } from "@/lib/charts/end-labels";
 import { gappedLinePath, linePath, seriesDash, splitLastSegment } from "@/lib/charts/path";
 import type {
   AxisFormat,
   ChartSeries,
   LineBand as LineBandSpec,
-  LineGeometry,
   LineSeries,
   PointDetail,
   XTick,
 } from "@/types/charts";
 
 import { ChartLegend } from "./ChartLegend";
+import { END_LABEL_CHAR_WIDTH, END_LABEL_GAP, EndLabels } from "./EndLabels";
 import { IN_PROGRESS_DASH } from "./in-progress-mark";
 import { LineBand } from "./LineBand";
 import { LinePlot } from "./LinePlot";
@@ -41,9 +40,9 @@ import { LinePlot } from "./LinePlot";
  *   `bandLegend` adds light swatch entries naming what each tone means.
  * - **End labels** (`endLabels`): each line is named at its last point, in
  *   muted text (small text needs 4.5:1, which a faded line tone may not
- *   reach), so the reader needn't match lines to the legend. Labels of lines
- *   ending at the same slot are spread apart (`spreadLabels`), and the frame
- *   reserves room past the last slot for them.
+ *   reach), so the reader needn't match lines to the legend. Labels that
+ *   would overlap are spread apart (`EndLabels`), and the frame reserves room
+ *   past the last slot for them.
  * - **Hover/focus** reveals every series' value for that slot. Pass `detail` to
  *   override the default wording: one "Series $value" line per series.
  */
@@ -103,9 +102,9 @@ export function MultiLineChart({
     return at.length > 0 ? Math.max(...at) : null;
   };
 
-  // Room past the last slot for the longest label (about 6.5px a character at
-  // the 11px label size, plus the gap from the marker).
-  const endRoom = endLabels ? END_LABEL_GAP + Math.max(...styled.map((s) => s.label.length)) * 6.5 : 0;
+  // Room past the last slot for the longest label, plus the gap from the marker.
+  const longest = styled.reduce((n, s) => Math.max(n, s.label.length), 0);
+  const endRoom = endLabels && longest > 0 ? END_LABEL_GAP + longest * END_LABEL_CHAR_WIDTH : 0;
 
   return (
     <div>
@@ -175,41 +174,5 @@ export function MultiLineChart({
         className="mt-2"
       />
     </div>
-  );
-}
-
-/** Gap between a line's last marker and its end label. */
-const END_LABEL_GAP = 8;
-/** Closest two end labels may sit, centre to centre. */
-const END_LABEL_MIN_GAP = 13;
-
-/**
- * Each line's name just right of its last point. Lines ending at the same
- * slot have their labels spread apart so they never overlap. Internal to
- * `MultiLineChart`; the SVG is a labelled image, so these are visual only.
- */
-function EndLabels({ series, geometry: g }: { series: LineSeries[]; geometry: LineGeometry }) {
-  const ends = series.flatMap((s) => {
-    const i = s.values.findLastIndex((v) => v !== null && v !== undefined);
-    return i < 0 ? [] : [{ key: s.key, label: s.label, i, y: g.yAt(s.values[i] as number) }];
-  });
-  const bySlot = Map.groupBy(ends, (e) => e.i);
-  return (
-    <g aria-hidden>
-      {[...bySlot.entries()].flatMap(([i, group]) => {
-        const ys = spreadLabels(group.map((e) => e.y), END_LABEL_MIN_GAP, g.top, g.bottom);
-        return group.map((e, k) => (
-          <text
-            key={"end-" + e.key}
-            x={g.xAt(i) + END_LABEL_GAP}
-            y={ys[k]}
-            dominantBaseline="middle"
-            className="fill-muted-foreground text-[11px] tabular-nums"
-          >
-            {e.label}
-          </text>
-        ));
-      })}
-    </g>
   );
 }

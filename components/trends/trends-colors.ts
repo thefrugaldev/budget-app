@@ -27,11 +27,12 @@ export const TRENDS_COLORS = {
 
 /**
  * Earlier years, newest first, after the leading years: spending plum at
- * falling strength, so every line still reads as spending (ADR 0002 §8) while
- * each year looks different. Each step stays over 3:1 on the card in both
+ * falling strength, so every line still reads as spending (ADR 0002 §8). The
+ * steps are only slightly apart (85% to 75% is about 1.2:1), so the fade is a
+ * hint, not what tells years apart: the dash patterns and the year labels at
+ * line ends do that. Each step stays over 3:1 on the card in both
  * themes (light: 4.1:1 and 3.3:1; dark: 5.4:1 and 4.5:1); plum below 75% drops
- * under 3:1 in light mode, so the ramp can't go further. Lines also keep their
- * own dash patterns and a year label at their end, so years never differ by
+ * under 3:1 in light mode, so the ramp can't go further. Years never differ by
  * colour alone. Literal class names, so Tailwind generates them.
  */
 const EARLIER_YEAR_TONES = ["text-chart-6/85", "text-chart-6/75"] as const;
