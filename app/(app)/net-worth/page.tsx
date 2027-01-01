@@ -6,6 +6,7 @@ import { CheckInButton } from "@/components/net-worth/CheckInButton";
 import { NetWorthAccounts } from "@/components/net-worth/NetWorthAccounts";
 import { NetWorthBasisControl } from "@/components/net-worth/NetWorthBasisControl";
 import { NetWorthBasisProvider } from "@/components/net-worth/NetWorthBasisProvider";
+import { NetWorthByAccount } from "@/components/net-worth/NetWorthByAccount";
 import { NetWorthEmptyState } from "@/components/net-worth/NetWorthEmptyState";
 import { NetWorthHero } from "@/components/net-worth/NetWorthHero";
 import { NetWorthTrajectory } from "@/components/net-worth/NetWorthTrajectory";
@@ -149,6 +150,17 @@ export default async function NetWorthPage() {
         {snapshots.length > 0 && (
           <div className="mb-8">
             <NetWorthTrajectory lastCheckIn={lastCheckIn} />
+          </div>
+        )}
+
+        {/* Each account's recorded balance (#263). All accounts, closed ones
+            included, with just the snapshot fields the history reads. */}
+        {snapshots.length > 0 && (
+          <div className="mb-8">
+            <NetWorthByAccount
+              accounts={accounts}
+              snapshots={snapshots.map(({ accountId, date, value }) => ({ accountId, date, value }))}
+            />
           </div>
         )}
 

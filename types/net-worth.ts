@@ -292,3 +292,10 @@ export type AccountHistory = {
   /** One line per account with at least one snapshot, in the order given. */
   lines: AccountHistoryLine[];
 };
+
+/**
+ * The time window a Net worth chart shows (#263): the current calendar year,
+ * the last 12 recorded months, or everything. Trajectory and By account share
+ * it.
+ */
+export type NetWorthRange = "ytd" | "12m" | "all";

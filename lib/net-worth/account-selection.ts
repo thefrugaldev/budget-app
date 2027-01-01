@@ -99,3 +99,15 @@ export function accountRecordsStartYm(accounts: Account[], snapshots: Snapshot[]
   }
   return first?.slice(0, 7) ?? null;
 }
+
+/**
+ * Whether cash or investment history exists before `ym`, the month
+ * account-by-account records start: history kept by accounts since closed,
+ * such as a combined total recorded before per-account check-ins. The chart
+ * says so only then, so the note never claims an earlier total that isn't
+ * there.
+ */
+export function hasLiquidHistoryBefore(accounts: Account[], snapshots: Snapshot[], ym: string): boolean {
+  const ids = new Set(accounts.filter(isNestEggAccount).map((a) => a.id));
+  return snapshots.some((s) => ids.has(s.accountId) && s.date.slice(0, 7) < ym);
+}

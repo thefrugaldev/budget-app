@@ -34,6 +34,9 @@ import { LinePlot } from "./LinePlot";
  *   hollow, so the part-month reads as "so far" by shape.
  * - **Emphasis.** A series flagged `emphasis` draws heavier: the one the
  *   chart is about, when the others explain it (#236 chunk 10).
+ * - **Markers** (#263): a series' `markers` flags the slots that get a dot
+ *   besides the last, such as the months a value was actually recorded rather
+ *   than carried forward.
  * - **Bands** (#236 chunk 11): each of `bands` shades the area between two
  *   value sets behind the lines (`LineBand`), such as the gap between two
  *   series or a low-to-high range. Its values count toward the axis domain.
@@ -150,6 +153,12 @@ export function MultiLineChart({
                     strokeLinecap="round"
                   />
                 )}
+                {s.markers?.map((marked, i) => {
+                  const c = coords[i];
+                  return marked && c && i !== lastIndex ? (
+                    <circle key={i} cx={c.x} cy={c.y} r={2.5} className="fill-current" />
+                  ) : null;
+                })}
                 {lastPoint && (
                   <circle
                     cx={lastPoint.x}
