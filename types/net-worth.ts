@@ -270,3 +270,25 @@ export interface QuoteCache {
   read(tickers: string[]): Promise<Map<string, CachedQuote>>;
   write(quotes: CachedQuote[]): Promise<void>;
 }
+
+/**
+ * One account's line in the per-account history (#263): one value per month
+ * slot of {@link AccountHistory.yms}. `null` before the account's first
+ * snapshot and after the month it closed, so the line starts and ends where
+ * its records do. A value is the account's own magnitude: a liability's is
+ * the amount owed, positive. `recorded` is true in the months the account was
+ * checked in, rather than carried forward.
+ */
+export type AccountHistoryLine = {
+  accountId: string;
+  values: (number | null)[];
+  recorded: boolean[];
+};
+
+/** Every account's recorded history over shared month slots (#263). */
+export type AccountHistory = {
+  /** "YYYY-MM", ascending, from the first snapshot through the last. */
+  yms: string[];
+  /** One line per account with at least one snapshot, in the order given. */
+  lines: AccountHistoryLine[];
+};
