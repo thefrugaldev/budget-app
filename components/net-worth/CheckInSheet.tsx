@@ -15,21 +15,11 @@ import { useLocalTodayIso } from "@/hooks/useLocalTodayIso";
 import { useNetWorthBasisView } from "@/hooks/useNetWorthBasisView";
 import { useNotify } from "@/hooks/useNotify";
 import { fmt, longDateLabel, monthLabel } from "@/lib/budget";
+import { accountTypeLabel } from "@/lib/net-worth/account-type-label";
 import { isCountedInBasis, NET_WORTH_BASIS_OPTIONS, netWorthHeadlineForBasis } from "@/lib/net-worth/basis";
 import { accountValue } from "@/lib/net-worth/valuation";
 import { cn } from "@/lib/utils";
-import type { Account, AssetKind, PriceLookup } from "@/types/net-worth";
-
-const TYPE_LABEL: Record<AssetKind | "liability", string> = {
-  cash: "Cash",
-  investment: "Investments",
-  property: "Property",
-  liability: "Liability",
-};
-
-function typeLabel(account: Account): string {
-  return account.class === "liability" ? "Liability" : TYPE_LABEL[account.kind ?? "cash"];
-}
+import type { Account, PriceLookup } from "@/types/net-worth";
 
 /**
  * The monthly record step (#109 chunk 8, stories 7/8/22): a one-screen **review
@@ -136,7 +126,7 @@ export function CheckInSheet({
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium leading-tight">{account.name}</p>
                       <span className="text-xs text-muted-foreground">
-                        {typeLabel(account)}
+                        {accountTypeLabel(account)}
                         {!isCountedInBasis(account, basis) && " · Not counted"}
                       </span>
                     </div>
