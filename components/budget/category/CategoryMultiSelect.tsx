@@ -1,12 +1,9 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
-import { ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 
 import { CategoryIcon } from "@/components/budget/category/CategoryIcon";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { cn } from "@/lib/utils";
+import { GroupedMultiSelect } from "@/components/ui/GroupedMultiSelect";
 import type { Category, CategoryKind } from "@/types/budget";
 
 const KIND_LABELS = {
@@ -22,8 +19,8 @@ const KIND_ORDER = Object.keys(KIND_LABELS) as readonly CategoryKind[];
  * so this control only appears in global mode. Trigger mirrors the FilterRow's
  * native `<select>` styling and summarises the selection ("All categories" /
  * one name / "N categories"); the popover lists every category as a checkbox,
- * with a Clear shortcut. Selection is controlled — `selected` is the set of
- * chosen category ids, empty meaning "all".
+ * with a Clear shortcut (`GroupedMultiSelect`). Selection is controlled —
+ * `selected` is the set of chosen category ids, empty meaning "all".
  */
 export function CategoryMultiSelect({
   categories,
@@ -59,64 +56,29 @@ export function CategoryMultiSelect({
         : `${selected.length} categories`;
 
   return (
-    <Popover.Root>
-      <Popover.Trigger
-        aria-label="Filter by category"
-        className="flex items-center justify-between gap-1 rounded-md bg-background px-2 py-1.5 text-sm ring-1 ring-border outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className={cn("truncate", selected.length === 0 && "text-muted-foreground")}>
-          {summary}
-        </span>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={6} align="start" className="z-50">
-          <Popover.Popup
-            aria-label="Categories"
-            className="max-h-[min(24rem,60vh)] w-64 overflow-y-auto rounded-xl bg-card p-1.5 shadow-xl ring-1 ring-border outline-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 transition-opacity"
-          >
-            <div className="flex items-center justify-between px-2 py-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Categories
-              </span>
-              {selected.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onChange([])}
-                  className="cursor-pointer rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-            {groups.map((group) => (
-              <div key={group.kind} className="mt-1">
-                <span className="block px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
-                  {group.label}
-                </span>
-                {group.items.map((c) => (
-                  <label
-                    key={c.id}
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-                  >
-                    <Checkbox
-                      label={c.name}
-                      checked={selectedSet.has(c.id)}
-                      onCheckedChange={(on) => toggle(c.id, on)}
-                    />
-                    <CategoryIcon
-                      category={c}
-                      className="size-4 rounded-none bg-transparent text-current"
-                      iconClassName="size-4"
-                    />
-                    <span className="truncate">{c.name}</span>
-                  </label>
-                ))}
-              </div>
-            ))}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+    <GroupedMultiSelect
+      triggerLabel="Filter by category"
+      summary={summary}
+      summaryMuted={selected.length === 0}
+      title="Categories"
+      groups={groups.map((group) => ({
+        key: group.kind,
+        label: group.label,
+        items: group.items.map((c) => ({
+          id: c.id,
+          label: c.name,
+          icon: (
+            <CategoryIcon
+              category={c}
+              className="size-4 rounded-none bg-transparent text-current"
+              iconClassName="size-4"
+            />
+          ),
+        })),
+      }))}
+      selected={selectedSet}
+      onToggle={toggle}
+      action={selected.length > 0 ? { label: "Clear", onClick: () => onChange([]) } : null}
+    />
   );
 }

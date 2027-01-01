@@ -37,6 +37,37 @@ export function defaultAccountSelection(accounts: Account[], basis: NetWorthBasi
 }
 
 /**
+ * The selection after checking (`on`) or unchecking one account in the
+ * picker (#263 chunk 3): ids in selector order, so colours and the legend
+ * don't reshuffle. Unchecking the last account is ignored, so the chart
+ * always shows at least one line. An unknown id is ignored.
+ */
+export function toggleAccountSelection(
+  accounts: Account[],
+  selected: readonly string[],
+  id: string,
+  on: boolean,
+): string[] {
+  const next = new Set(selected);
+  if (on) next.add(id);
+  else next.delete(id);
+  const { open, closed } = accountSelectorGroups(accounts);
+  const ordered = [...open, ...closed].map((a) => a.id).filter((x) => next.has(x));
+  return ordered.length === 0 ? [...selected] : ordered;
+}
+
+/**
+ * Whether two selections hold the same accounts, in any order. The chart
+ * stores a pick that matches the basis default as "untouched" (#263), so it
+ * keeps following the basis and Reset stays hidden.
+ */
+export function sameAccountSelection(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((id) => set.has(id));
+}
+
+/**
  * Each account's line label (story 9): its name, made distinct where names
  * repeat. Within a set of accounts sharing a name (ignoring case and edge
  * spaces), the first qualifier that tells them all apart is added after " · ":

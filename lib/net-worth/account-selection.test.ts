@@ -8,6 +8,8 @@ import {
   accountSelectorGroups,
   defaultAccountSelection,
   hasLiquidHistoryBefore,
+  sameAccountSelection,
+  toggleAccountSelection,
 } from "./account-selection";
 
 const hysa: Account = { id: "hysa", name: "HYSA", class: "asset", kind: "cash", institution: "Bank A" };
@@ -127,5 +129,47 @@ describe("hasLiquidHistoryBefore", () => {
       { accountId: "hysa", date: "2026-08-03", value: 20 },
     ];
     expect(hasLiquidHistoryBefore(accounts, snapshots, "2026-08")).toBe(false);
+  });
+});
+
+describe("toggleAccountSelection", () => {
+  it("adds an account, keeping selector order", () => {
+    expect(toggleAccountSelection(accounts, ["hysa", "brk"], "home", true)).toEqual(["brk", "home", "hysa"]);
+  });
+
+  it("can add a closed account, after the open ones", () => {
+    expect(toggleAccountSelection(accounts, ["hysa"], "old", true)).toEqual(["hysa", "old"]);
+  });
+
+  it("removes an account", () => {
+    expect(toggleAccountSelection(accounts, ["brk", "hysa"], "brk", false)).toEqual(["hysa"]);
+  });
+
+  it("never removes the last account", () => {
+    expect(toggleAccountSelection(accounts, ["hysa"], "hysa", false)).toEqual(["hysa"]);
+  });
+
+  it("ignores an unknown id", () => {
+    expect(toggleAccountSelection(accounts, ["hysa"], "nope", true)).toEqual(["hysa"]);
+  });
+});
+
+describe("sameAccountSelection", () => {
+  it("matches the same accounts in any order", () => {
+    expect(sameAccountSelection(["a", "b"], ["b", "a"])).toBe(true);
+  });
+
+  it("differs when an account is added, removed or swapped", () => {
+    expect(sameAccountSelection(["a"], ["a", "b"])).toBe(false);
+    expect(sameAccountSelection(["a", "b"], ["a"])).toBe(false);
+    expect(sameAccountSelection(["a", "b"], ["a", "c"])).toBe(false);
+  });
+
+  it("treats a toggle undone as the default again", () => {
+    const def = defaultAccountSelection(accounts, "liquid");
+    const off = toggleAccountSelection(accounts, def, "hysa", false);
+    const back = toggleAccountSelection(accounts, off, "hysa", true);
+    expect(sameAccountSelection(off, def)).toBe(false);
+    expect(sameAccountSelection(back, def)).toBe(true);
   });
 });
