@@ -133,10 +133,15 @@ export default async function NetWorthPage() {
             <AddAccountButton institutions={institutions} />
           </div>
         </div>
-        <div className="mt-4 mb-8">
-          {/* With no home or debt, both bases are the same figure, so it's left out. */}
-          {showBasisControl && <NetWorthBasisControl />}
-        </div>
+        {/* With no home or debt, both bases are the same figure, so it's left
+            out, and the hero keeps its usual gap. */}
+        {showBasisControl ? (
+          <div className="mt-4 mb-8">
+            <NetWorthBasisControl />
+          </div>
+        ) : (
+          <div className="mb-8" />
+        )}
         <PriceStalenessNotice status={status} />
 
         {/* Recorded history — omitted until the first check-in exists, so a fresh

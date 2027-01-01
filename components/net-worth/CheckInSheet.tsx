@@ -154,7 +154,7 @@ export function CheckInSheet({
             </ul>
 
             <p className="mt-4 text-xs text-muted-foreground">
-              Every open account is recorded, even ones you didn&rsquo;t change. To adjust a value,
+              Every open account is recorded, counted or not, even ones you didn&rsquo;t change. To adjust a value,
               edit the account on the page first, then record.
             </p>
           </div>

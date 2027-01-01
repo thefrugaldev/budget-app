@@ -35,8 +35,9 @@ export function isCountedInBasis(account: Pick<Account, "class" | "kind">, basis
 
 /**
  * The live headline for a basis at current prices. Closed accounts are left
- * out: they leave the live view but keep their history (ADR 0003). The subtotals are returned on both bases, so a
- * surface can name what isn't counted ("Home $588K not counted").
+ * out: they leave the live view but keep their history (ADR 0003). The
+ * subtotals are returned on both bases, so a surface can name what isn't
+ * counted ("Home $588K not counted").
  */
 export function netWorthHeadlineForBasis(
   accounts: Account[],
