@@ -12,9 +12,11 @@ import {
   DialogFooterCancel,
 } from "@/components/ui/DialogFooter";
 import { useLocalTodayIso } from "@/hooks/useLocalTodayIso";
+import { useNetWorthBasisView } from "@/hooks/useNetWorthBasisView";
 import { useNotify } from "@/hooks/useNotify";
 import { fmt, longDateLabel, monthLabel } from "@/lib/budget";
-import { accountValue, netWorthHeadline } from "@/lib/net-worth/valuation";
+import { isCountedInBasis, NET_WORTH_BASIS_OPTIONS, netWorthHeadlineForBasis } from "@/lib/net-worth/basis";
+import { accountValue } from "@/lib/net-worth/valuation";
 import { cn } from "@/lib/utils";
 import type { Account, AssetKind, PriceLookup } from "@/types/net-worth";
 
@@ -40,6 +42,11 @@ function typeLabel(account: Account): string {
  * outcome is announced via the toast layer. Investment values are live-priced;
  * an unpriceable holding makes the server refuse the record (chunk 5 guard),
  * surfaced inline here.
+ *
+ * Its total follows the page's net worth basis (#257, story 22), so recording
+ * shows the number the page leads with; accounts that basis leaves out say
+ * "Not counted". Every open account is still recorded either way: the basis
+ * only changes what's shown.
  */
 export function CheckInSheet({
   open,
@@ -58,7 +65,9 @@ export function CheckInSheet({
   const [pending, startTransition] = useTransition();
 
   const priceFor: PriceLookup = (ticker) => prices[ticker];
-  const net = netWorthHeadline(accounts, priceFor).net;
+  const { basis } = useNetWorthBasisView();
+  const net = netWorthHeadlineForBasis(accounts, priceFor, basis).net;
+  const basisLabel = NET_WORTH_BASIS_OPTIONS.find((o) => o.value === basis)?.label;
 
   function handleRecord() {
     setError(null);
@@ -112,7 +121,7 @@ export function CheckInSheet({
           <div className="flex-1 overflow-y-auto px-5 py-4">
             <div className="mb-4 rounded-xl bg-muted px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Net worth to record
+                Net worth to record · {basisLabel}
               </p>
               <p className="font-heading text-2xl font-bold tabular-nums">{fmt(net)}</p>
             </div>
@@ -126,7 +135,10 @@ export function CheckInSheet({
                     <AccountIcon account={account} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium leading-tight">{account.name}</p>
-                      <span className="text-xs text-muted-foreground">{typeLabel(account)}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {typeLabel(account)}
+                        {!isCountedInBasis(account, basis) && " · Not counted"}
+                      </span>
                     </div>
                     <span
                       className={cn(

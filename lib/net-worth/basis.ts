@@ -10,7 +10,7 @@ import type {
 } from "@/types/net-worth";
 
 import { monthlyNetWorthSeries, nestEggHistorySeries } from "./series";
-import { accountValue, isNestEggAccount } from "./valuation";
+import { accountValue, isNestEggAccount, signedContribution } from "./valuation";
 
 /**
  * The **net worth basis** (#257, ADR 0003): which accounts a net worth figure
@@ -20,8 +20,8 @@ import { accountValue, isNestEggAccount } from "./valuation";
  *   accounts ({@link isNestEggAccount}). It equals the nest egg, live and in
  *   history.
  * - `including-home` counts every asset, property included, minus every
- *   liability: the standard definition, and what `netWorthHeadline` /
- *   `monthlyNetWorthSeries` compute.
+ *   liability: the standard definition, and what `monthlyNetWorthSeries`
+ *   computes.
  *
  * The home and the debts it secures move together: each is counted in exactly
  * one basis, the same one. Counting the mortgage without the home would show
@@ -35,7 +35,7 @@ export function isCountedInBasis(account: Pick<Account, "class" | "kind">, basis
 
 /**
  * The live headline for a basis at current prices. Closed accounts are left
- * out, like `netWorthHeadline`. The subtotals are returned on both bases, so a
+ * out: they leave the live view but keep their history (ADR 0003). The subtotals are returned on both bases, so a
  * surface can name what isn't counted ("Home $588K not counted").
  */
 export function netWorthHeadlineForBasis(
@@ -50,8 +50,7 @@ export function netWorthHeadlineForBasis(
   for (const account of accounts) {
     if (account.closedAt) continue;
     const value = accountValue(account, priceFor);
-    const signed = account.class === "liability" ? -value : value;
-    if (isCountedInBasis(account, basis)) net += signed;
+    if (isCountedInBasis(account, basis)) net += signedContribution(account.class, value);
     if (account.class === "liability") liabilities += value;
     else if (isCountedInBasis(account, "liquid")) liquidAssets += value;
     else property += value;

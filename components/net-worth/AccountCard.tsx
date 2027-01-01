@@ -13,12 +13,15 @@ import { AccountIcon } from "./AccountIcon";
  * manual balance) and passed in. A liability renders as a negative contribution
  * (a real minus sign, not color alone) so it reads as reducing net worth even
  * for a colorblind user. Edit affordances arrive in chunk 7; there are none here.
+ * An account the net worth basis leaves out says "Not counted" in text (#257,
+ * story 10), and a last update in another year shows its year.
  */
 export function AccountCard({
   account,
   value,
   lastUpdated,
   unpricedCount = 0,
+  notCounted = false,
   action,
 }: AccountItemView & {
   /** Edit affordance rendered top-right (a client component, role-gated). */
@@ -49,6 +52,7 @@ export function AccountCard({
                 price
               </p>
             )}
+            {notCounted && <p className="text-xs text-muted-foreground">Not counted</p>}
           </div>
         </div>
         {action}
@@ -65,7 +69,7 @@ export function AccountCard({
           {fmt(isLiability ? -value : value)}
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">
-          {lastUpdated ? `Updated ${dayLabel(lastUpdated)}` : "Not recorded yet"}
+          {lastUpdated ? `Updated ${dayLabel(lastUpdated, undefined, { withOtherYear: true })}` : "Not recorded yet"}
         </span>
       </div>
     </div>
