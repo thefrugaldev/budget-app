@@ -266,6 +266,14 @@ Some net worth history in prod was written or corrected by hand, not by
 `import:apply`. A re-run of the importer doesn't recreate it, so a restore
 from the workbooks alone loses it. Only the backups hold it.
 
+**Restoring a backup taken before 2027-01-01 brings back the uncorrected data.**
+The aggregate history would again carry the loan balances in each month (stored
+balance $1,755,711.60), which brings back the false ~$169K drop in Aug 2026.
+The three home accounts and the two mortgage corrections would also be missing.
+After such a restore, redo the corrections below, or restore
+`backups/2027/budget-prod-2027-01-01-after-home-accounts.archive.gz` or a later
+backup.
+
 ### Assets (aggregate history), May 2019 to Jun 2026
 
 - **Where it came from.** A one-time script (not in git) wrote the
