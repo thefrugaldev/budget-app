@@ -294,9 +294,11 @@ from the workbooks alone loses it. Only the backups hold it.
   touches them.
   - **Home 1:** $245,650 (its sale price) from 2020-01-31, closed with a $0
     snapshot on 2020-10-01.
-  - **Home 2:** $320,000 on 2020-10-01, then a straight line by date to its
-    $423,575 sale, one snapshot per month-end through 2024-03-31. Closed with a $0
-    snapshot on 2024-04-05.
+  - **Home 2:** $320,000 on 2020-10-01, then one snapshot per month-end through
+    2024-03-31 on a straight line by date toward its $423,575 sale price. The
+    last stored value is $423,171.04 (2024-03-31). The line only reaches $423,575
+    on the sale date, where the snapshot is the $0 close (2024-04-05), so the sale
+    price itself is never stored as a snapshot.
   - **Home 3:** $588,000 on 2024-03-29, open. Update it later by editing its
     balance; check-ins carry it forward.
 - 3 accounts and 47 snapshots in all. To back them out, delete the documents
