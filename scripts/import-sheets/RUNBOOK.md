@@ -259,3 +259,28 @@ mongorestore --uri "$MONGODB_URI" --archive=backups/<year>/<file>.archive.gz \
 **Worst case, total loss:** the 2020–2026 history is still reproducible from
 the workbooks + configs via `extract`/`apply` even with no backup at all; only
 post-cutover hand-entered data depends on the dumps.
+
+## Net worth data changed outside the importer
+
+Some net worth history in prod was written or corrected by hand, not by
+`import:apply`. A re-run of the importer doesn't recreate it, so a restore
+from the workbooks alone loses it. Only the backups hold it.
+
+### Assets (aggregate history), May 2019 to Jun 2026
+
+- **Where it came from.** A one-time script (not in git) wrote the
+  "MF Net Worth Export" months into one cash asset account, **Assets (aggregate
+  history)**, on 2026-07-20. Its account and snapshots carry
+  `networth-aggregate!…` import refs. No committed code writes those refs, so
+  `import:apply` never touches them, in either direction.
+- **Corrected on 2027-01-01 (#257 chunk 1).** The script had stored each month
+  as the export's figure *plus* the Mortgage and Student Loans balances. That
+  made the assets-only history look larger by the loan amounts and caused a false
+  ~$169K drop in Aug 2026. Each month above $0 had the carried loan balances
+  subtracted. 78 of the 86 months changed; the 8 before Jan 2020 had no loans.
+  The stored balance went from $1,755,711.60 to $1,574,806.00. The closing $0
+  snapshot (2026-08-01) and the loan records were left as they were.
+- **Check.** Every month now equals the export's Net Worth figure (86 of 86).
+  The export is `MF Net Worth Export.xlsx` at the root of the archive repo.
+- **Backups.** `backups/2027/budget-prod-2027-01-01-before-aggregate-history-fix.archive.gz`
+  and `…-after-aggregate-history-fix.archive.gz`.
