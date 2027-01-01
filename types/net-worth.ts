@@ -174,6 +174,63 @@ export type NetWorthPoint = {
   net: number;
 };
 
+/**
+ * Which accounts a net worth figure counts (#257, ADR 0003). **Liquid**, the
+ * default, counts cash and investment assets only: the same accounts as the
+ * nest egg. **Including home** counts every asset, property included, minus
+ * every liability. The home and the debts it secures are counted together or
+ * not at all, so buying, selling or refinancing never reads as a loss.
+ */
+export type NetWorthBasis = "liquid" | "including-home";
+
+/**
+ * Both recorded histories, built together on the server so a client can
+ * switch between them without a round trip (#257).
+ */
+export type NetWorthBasisSeries = {
+  liquid: NetWorthPoint[];
+  /**
+   * Starts at {@link homeFromYm}: before the first property or liability
+   * snapshot there is nothing to add or subtract, and starting earlier would
+   * show the records beginning as a jump.
+   */
+  includingHome: NetWorthPoint[];
+  /** "YYYY-MM" of the first property or liability snapshot; null when there are none. */
+  homeFromYm: string | null;
+};
+
+/**
+ * What a surface under a net worth basis toggle reads (#257): the chosen basis,
+ * a way to change it, and the history it draws.
+ */
+export type NetWorthBasisView = {
+  basis: NetWorthBasis;
+  setBasis: (next: NetWorthBasis) => void;
+  /** The recorded history for {@link basis}. */
+  series: NetWorthPoint[];
+  /** See {@link NetWorthBasisSeries.homeFromYm}. */
+  homeFromYm: string | null;
+};
+
+/**
+ * The live headline for a basis: the figure itself, plus the subtotals that
+ * say what is and isn't counted. All values are non-negative magnitudes
+ * except `net`.
+ */
+export type NetWorthBasisHeadline = {
+  basis: NetWorthBasis;
+  /** The net worth figure for the basis. */
+  net: number;
+  /** Open cash and investment assets. */
+  liquidAssets: number;
+  /** Open property assets. */
+  property: number;
+  /** Every open asset: `liquidAssets + property`. */
+  assets: number;
+  /** Open liabilities, as a positive magnitude. */
+  liabilities: number;
+};
+
 // --- Price layer contracts (#109 chunk 3, ADR 0003). The provider is a swap,
 // not a commitment; valuation depends only on these shapes, never on Finnhub. ---
 

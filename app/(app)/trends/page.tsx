@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 
 import { MonthControl } from "@/components/trends/MonthControl";
 import { RangeControl } from "@/components/trends/RangeControl";
+import { NetWorthBasisControl } from "@/components/net-worth/NetWorthBasisControl";
+import { NetWorthBasisProvider } from "@/components/net-worth/NetWorthBasisProvider";
 import { TrendsChartCard } from "@/components/trends/TrendsChartCard";
 import { TrendsSection } from "@/components/trends/TrendsSection";
-import { GrowthControls } from "@/components/trends/net-worth/GrowthControls";
-import { GrowthSources } from "@/components/trends/net-worth/GrowthSources";
-import { MonthlyNetWorthChange } from "@/components/trends/net-worth/MonthlyNetWorthChange";
-import { NetWorthOverTime } from "@/components/trends/net-worth/NetWorthOverTime";
-import { SameMonthControls } from "@/components/trends/net-worth/SameMonthControls";
-import { SameMonthEachYear } from "@/components/trends/net-worth/SameMonthEachYear";
+import { TrendsNetWorthChart } from "@/components/trends/net-worth/TrendsNetWorthChart";
+import { TrendsNetWorthControls } from "@/components/trends/net-worth/TrendsNetWorthControls";
 import { RollingSavedVsSpent } from "@/components/trends/saving/RollingSavedVsSpent";
 import { SavingsRateByYear } from "@/components/trends/saving/SavingsRateByYear";
 import { ExpensesPerYear } from "@/components/trends/spending/ExpensesPerYear";
@@ -18,33 +17,27 @@ import { CompareControl } from "@/components/trends/CompareControl";
 import { MonthlyExpensesByYear } from "@/components/trends/spending/MonthlyExpensesByYear";
 import { SpendingPace } from "@/components/trends/spending/SpendingPace";
 import { currentMonthKey } from "@/lib/budget";
-import { monthlyNetWorthSeries } from "@/lib/net-worth/series";
+import { netWorthBasisSeries } from "@/lib/net-worth/basis";
+import { NET_WORTH_BASIS_COOKIE, parseNetWorthBasis } from "@/lib/net-worth/basis-preference";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
 import { listCategoryTargets } from "@/lib/repositories/category-targets";
 import { listSnapshots } from "@/lib/repositories/snapshots";
 import { listAllTransactions } from "@/lib/repositories/transactions";
 import {
-  CHANGE_DEFAULT_RANGE,
-  NET_WORTH_DEFAULT_RANGE,
   ROLLING_DEFAULT_RANGE,
   TRENDS_PARAMS,
   TRENDS_SECTIONS,
   chartAvailability,
-  growthRangeOptions,
   compareChoices,
-  growthSources,
   monthOfYm,
   monthlyFlows,
-  monthlyNetWorthChange,
-  rangeMonths,
   rangeOptions,
   rollingFlows,
   savingsRateByYear,
   trendsCoverage,
 } from "@/lib/trends";
 import type { MonthlyTrendPoint } from "@/types/budget";
-import type { NetWorthPoint } from "@/types/net-worth";
 import type { TrendsCoverage, YearSavingsRate } from "@/types/trends";
 
 export const metadata: Metadata = {
@@ -62,7 +55,8 @@ const CONTAINER =
  * The shell (chunk 7) lays out the three sections, every chart's card with
  * its title, one-liner and controls, and empty/limited states from recorded
  * coverage. Charts: C1 and C2 (chunk 8), C3 (9), C4/C5 (11), C6–C8 (12),
- * C9/C10 (13).
+ * C9/C10 (13). The Net worth section's Liquid / Including home toggle
+ * drives C1–C5 (#257).
  */
 export default async function TrendsPage() {
   const [accounts, snapshots, transactions, categories, targets] = await Promise.all([
@@ -73,14 +67,17 @@ export default async function TrendsPage() {
     listCategoryTargets(),
   ]);
 
-  // The same monthly series the Net worth page's trajectory draws (story 8),
-  // and the same spent/saved bucketing Pulse uses.
-  const series = monthlyNetWorthSeries(accounts, snapshots);
+  // Both net worth histories, Liquid and Including home (#257); the section's
+  // toggle picks one on the client, starting from the remembered basis so the
+  // first paint is already right. Spent/saved use the same bucketing as Pulse.
+  const netWorth = netWorthBasisSeries(accounts, snapshots);
+  const initialBasis = parseNetWorthBasis((await cookies()).get(NET_WORTH_BASIS_COOKIE)?.value);
   // The month in progress: its month (and year, on year charts) draws and
   // reads "so far" (#236 chunk 7). Worked out once here, not in each chart.
   const currentYm = currentMonthKey();
   const flows = monthlyFlows(transactions, categories, currentYm);
-  const coverage = trendsCoverage(series, flows);
+  // Liquid spans every recorded month, so it sets the net worth coverage.
+  const coverage = trendsCoverage(netWorth.liquid, flows);
   // Saved ÷ gross income per year, with the same income math as Pulse (story 24).
   const rates = savingsRateByYear(
     flows,
@@ -100,22 +97,28 @@ export default async function TrendsPage() {
         </p>
       </header>
 
-      {TRENDS_SECTIONS.map((section) => (
-        <TrendsSection key={section.key} title={section.title}>
-          {section.charts.map((chart) => (
-            <TrendsChartCard
-              key={chart.id}
-              title={chart.title}
-              description={chart.description}
-              availability={chartAvailability(coverage, chart.requirement)}
-              controls={controlsFor(chart.id, chart.title, coverage, series, flows)}
-              footnote={chart.footnote}
-            >
-              {chartFor(chart.id, series, flows, rates, currentYm, coverage)}
-            </TrendsChartCard>
-          ))}
-        </TrendsSection>
-      ))}
+      <NetWorthBasisProvider series={netWorth} initialBasis={initialBasis}>
+        {TRENDS_SECTIONS.map((section) => (
+          <TrendsSection
+            key={section.key}
+            title={section.title}
+            controls={section.key === "net-worth" && coverage.netWorth ? sectionBasisControl(netWorth.homeFromYm) : null}
+          >
+            {section.charts.map((chart) => (
+              <TrendsChartCard
+                key={chart.id}
+                title={chart.title}
+                description={chart.description}
+                availability={chartAvailability(coverage, chart.requirement)}
+                controls={controlsFor(chart.id, chart.title, coverage, flows)}
+                footnote={chart.footnote}
+              >
+                {chartFor(chart.id, flows, rates, currentYm, coverage)}
+              </TrendsChartCard>
+            ))}
+          </TrendsSection>
+        ))}
+      </NetWorthBasisProvider>
     </div>
   );
 }
@@ -123,7 +126,6 @@ export default async function TrendsPage() {
 /** The chart drawn in a card, by tracker id. */
 function chartFor(
   id: string,
-  series: NetWorthPoint[],
   flows: MonthlyTrendPoint[],
   rates: YearSavingsRate[],
   currentYm: string,
@@ -131,31 +133,14 @@ function chartFor(
 ): ReactNode {
   switch (id) {
     case "C1":
-      // Reads its range from the URL, so it needs a Suspense boundary.
-      return (
-        <Suspense fallback={null}>
-          <NetWorthOverTime series={series} currentYm={currentYm} />
-        </Suspense>
-      );
     case "C2":
-      // Reads its range from the URL.
-      return (
-        <Suspense fallback={null}>
-          <MonthlyNetWorthChange series={series} currentYm={currentYm} />
-        </Suspense>
-      );
     case "C3":
-      // Reads its month and years-back from the URL, so it needs a Suspense boundary.
-      return (
-        <Suspense fallback={null}>
-          <SameMonthEachYear series={series} currentYm={currentYm} />
-        </Suspense>
-      );
     case "C4-C5":
-      // Reads its period and range from the URL, so it needs a Suspense boundary too.
+      // Drawn from the basis the section's toggle selects. C1–C3 read their
+      // range or month from the URL, C4–C5 its period too, so Suspense.
       return (
         <Suspense fallback={null}>
-          <GrowthSources series={series} flows={flows} currentYm={currentYm} />
+          <TrendsNetWorthChart id={id} flows={flows} currentYm={currentYm} />
         </Suspense>
       );
     case "C6":
@@ -202,20 +187,13 @@ function controlsFor(
   id: string,
   title: string,
   coverage: TrendsCoverage,
-  series: NetWorthPoint[],
   monthly: MonthlyTrendPoint[],
 ): ReactNode {
   const { netWorth, flows } = coverage;
   let controls: ReactNode = null;
-  if (id === "C1" && netWorth) {
-    controls = (
-      <RangeControl
-        chart={title}
-        param={TRENDS_PARAMS.netWorthRange}
-        options={rangeOptions(series)}
-        defaultRange={NET_WORTH_DEFAULT_RANGE}
-      />
-    );
+  if (((id === "C1" || id === "C2" || id === "C3") && netWorth) || id === "C4-C5") {
+    // Worked out on the client from the basis the section's toggle selects (#257).
+    controls = <TrendsNetWorthControls id={id} chart={title} flows={monthly} />;
   } else if (id === "C9" && flows) {
     controls = (
       <RangeControl
@@ -223,27 +201,6 @@ function controlsFor(
         param={TRENDS_PARAMS.rollingRange}
         options={rangeOptions(rollingFlows(monthly))}
         defaultRange={ROLLING_DEFAULT_RANGE}
-      />
-    );
-  } else if (id === "C2" && netWorth) {
-    controls = (
-      <RangeControl
-        chart={title}
-        param={TRENDS_PARAMS.changeRange}
-        options={rangeOptions(monthlyNetWorthChange(series), rangeMonths)}
-        defaultRange={CHANGE_DEFAULT_RANGE}
-      />
-    );
-  } else if (id === "C3" && netWorth) {
-    controls = <SameMonthControls series={series} />;
-  } else if (id === "C4-C5") {
-    controls = (
-      <GrowthControls
-        chart={title}
-        options={{
-          monthly: growthRangeOptions(growthSources(series, monthly, "monthly"), "monthly"),
-          rolling12: growthRangeOptions(growthSources(series, monthly, "rolling12"), "rolling12"),
-        }}
       />
     );
   } else if (id === "C6" && flows) {
@@ -261,4 +218,13 @@ function controlsFor(
     controls = <CompareControl chart={title} choosable={choosable} rangeYears={rangeYears} />;
   }
   return controls && <Suspense fallback={null}>{controls}</Suspense>;
+}
+
+/**
+ * The Net worth section's Liquid / Including home toggle (#257). Shown only
+ * when a home or a debt has been recorded; otherwise both bases draw the same
+ * history and there is nothing to choose.
+ */
+function sectionBasisControl(homeFromYm: string | null): ReactNode {
+  return homeFromYm === null ? null : <NetWorthBasisControl />;
 }

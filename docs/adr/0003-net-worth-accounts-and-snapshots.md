@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-07-03)
+Accepted (2026-07-03). Decision 6 added 2027-01-01 (#257).
 
 ## Context
 
@@ -20,10 +20,19 @@ Phase 3 adds a Net Worth page and a FIRE page. ADR 0001 already reserved the sha
 
 5. **Budget and Net Worth meet only in FIRE math.** FIRE reads trailing-12-month expense/savings averages from the budget side and the nest egg from the accounts side. Accounts never link to categories.
 
+6. **Net worth has a basis, and Liquid is the default (#257).** A **net worth basis** says which accounts a net worth figure counts, live and in history:
+   - **Liquid** (the default): cash and investment assets only. It equals the nest egg by definition. Home equity can't be spent without selling, so the household doesn't track it as net worth.
+   - **Including home**: every asset, property included, minus every liability. This is the standard definition, available through a Liquid / Including home toggle on Trends and the Net worth page.
+   - **The home and the debts it secures are counted together or not at all.** Liabilities are left out of Liquid because the mortgage is secured by the home and paid off from its sale. Counting the debt without the asset shows every purchase, sale and refinance as a loss.
+   - **Including home starts at the first property or liability snapshot** (Jan 2020 in prod). Before that there is only the assets-only history, and starting earlier would show the records beginning as a jump. The start is derived from the data, not hard-coded.
+   - The choice is a reading preference in a cookie, shared across pages and available to every role, viewers included. FIRE is unaffected: it always uses the nest egg.
+
 ## Consequences
 
 - Net-worth history is user-recorded and retained (day-grain: a same-day re-record replaces, distinct days accrue): it survives a price-provider swap, never retroactively changes from market data, and needs no time-series API. The cost: the chart has points only where the user recorded (monthly cadence in practice), and market drift between records is invisible in history.
 - Adding a "House" account is safe — the `property` kind keeps it in net worth and out of the FIRE date automatically.
+- A Property account's value is a manual balance. A past home's history is written once from its closing figures (#257 chunk 2); the current home is held at its purchase price until the owner edits it.
+- "Where growth came from" (change − saved) under Liquid shows home-related cash leaving the liquid accounts, such as a down payment, a recast or a refinance, as negative "Market and other growth". This is accepted; the Including home view nets those moves out.
 - All FIRE math runs in today's dollars (real growth rate = nominal return − inflation), so the FIRE number stays sanity-checkable against current spending.
 - The quote cache is app-global (a price is not user data); accounts, snapshots, and FIRE assumptions are user data — relevant when auth lands.
 
@@ -33,4 +42,6 @@ Phase 3 adds a Net Worth page and a FIRE page. ADR 0001 already reserved the sha
 - **Ledger accounts (opening balance + transactions).** Rejected — duplicates the transaction model and cannot represent market appreciation without fabricated "growth" transactions.
 - **Reconstructing history from historical prices** (store quantity changes, revalue any month at that month's closes). Rejected — needs time-series API access, and past chart values would change when the provider revises data; "what I recorded" is the honest series for a manual-entry app.
 - **Per-account "counts toward FIRE" flag.** Rejected — the `kind` taxonomy answers it with zero configuration; a flag reintroduces per-account bookkeeping and default-drift.
+- **A liabilities-only switch (#228, then always-include in #229).** Superseded by decision 6. Leaving liabilities out while property stayed in, or counting the mortgage without the home, both showed moves as false jumps or drops, and the history the switch ran on was inflated by the loan balances (corrected in #257 chunk 1).
+- **Including home as the default.** Rejected by the owner: home equity isn't money they can use without selling, so it isn't the figure they track.
 - **Full net worth as the nest egg.** Rejected — treats home equity as withdrawable and double-counts the mortgage (subtracts from the nest egg while its payment also sits in expenses).

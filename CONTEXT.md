@@ -62,7 +62,11 @@ A position inside an investment account: a ticker symbol and a quantity (share c
 _Avoid_: Position (fine colloquially, but "holding" is canonical), asset (reserved for the account class).
 
 **Net worth**:
-Sum of asset account values minus sum of liability account values.
+The value of the accounts a **net worth basis** counts. **Liquid net worth** (the default) is cash and investment assets only, the same as the nest egg. **Net worth including home** is every asset, property included, minus every liability. The home and its debts are counted together or not at all (ADR 0003, decision 6).
+_Avoid_: "assets only" or "excluding liabilities" for Liquid. Liquid also leaves the home out.
+
+**Net worth basis**:
+Which accounts a net worth figure counts: `liquid` or `including-home`. A remembered reading preference shared by Trends and the Net worth page. It doesn't affect FIRE, which always uses the nest egg.
 
 **Snapshot**:
 A dated record of an account's value at the moment the user updated it — the computed value plus the holdings/prices (or manual balance) behind it. Snapshots are the source of truth for net-worth history: the chart plots recorded snapshots, never reconstructions from historical market prices. A month's net worth = the signed sum over accounts of each account's latest snapshot on or before that month's end (carry-forward). The live headline is separate: current quantities × current market prices.
