@@ -284,3 +284,48 @@ from the workbooks alone loses it. Only the backups hold it.
   The export is `MF Net Worth Export.xlsx` at the root of the archive repo.
 - **Backups.** `backups/2027/budget-prod-2027-01-01-before-aggregate-history-fix.archive.gz`
   and `…-after-aggregate-history-fix.archive.gz`.
+
+### Home property accounts, Jan 2020 onward
+
+- **Added on 2027-01-01 (#257 chunk 2).** Three Property accounts, one per home,
+  with values from the closing documents. Their accounts and snapshots carry
+  `home-backfill!…` import refs, and each `_id` is the hashed ref, so the write
+  is idempotent. No committed code writes these refs, so `import:apply` never
+  touches them.
+  - **Home 1:** $245,650 (its sale price) from 2020-01-31, closed with a $0
+    snapshot on 2020-10-01.
+  - **Home 2:** $320,000 on 2020-10-01, then a straight line by date to its
+    $423,575 sale, one snapshot per month-end through 2024-03-31. Closed with a $0
+    snapshot on 2024-04-05.
+  - **Home 3:** $588,000 on 2024-03-29, open. Update it later by editing its
+    balance; check-ins carry it forward.
+- 3 accounts and 47 snapshots in all. To back them out, delete the documents
+  whose `importRef` starts with `home-backfill!` from both collections.
+
+### Mortgage corrections (re-apply after any `import:apply`)
+
+Two Mortgage snapshots lagged a month in the workbook: the cash left before the
+loan balance changed. Both were corrected in place on 2027-01-01 (#257 chunk 2):
+
+| Snapshot | Import ref | Workbook value | Corrected value | Why |
+| --- | --- | --- | --- | --- |
+| 2024-03-31 | `2024.xlsx!DebtsEquity!B4#1` | $235,384.36 | $623,384.36 | The old loan and the new $388,000 loan were owed together for one week |
+| 2024-05-31 | `2024.xlsx!DebtsEquity!B6#1` | $387,704.76 | $287,704.76 | The $100,000 recast on 2024-05-23 |
+
+**`import:apply` undoes these.** It upserts liability snapshots by import ref
+from the workbook, so any re-apply of `2024.xlsx` puts the workbook values back.
+The importer has no override for liability balances. The spreadsheet is retired,
+so a re-apply is unlikely, and an override would also need the payoff
+cross-check reworked. After any `import:apply` that includes `2024.xlsx`, run
+this against the same database:
+
+```js
+const M = "4bfcf33f26ac08b91db0bd83d31bf7cc"; // Mortgage account _id
+db.snapshots.updateOne({ accountId: M, date: "2024-03-31" }, { $set: { value: 623384.36 } });
+db.snapshots.updateOne({ accountId: M, date: "2024-05-31" }, { $set: { value: 287704.76 } });
+```
+
+**Check.** In the net worth series including the home, Oct 2020 should show
+about −$30K, Mar 2024 +$21K, Apr 2024 −$43K, May 2024 +$45K and Jun 2024 +$33K.
+Backups: `backups/2027/budget-prod-2027-01-01-before-home-accounts.archive.gz`
+and `…-after-home-accounts.archive.gz`.
