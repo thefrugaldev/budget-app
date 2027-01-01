@@ -7,6 +7,7 @@ import {
   earlierRangeLabel,
   expensesByYearDetail,
   expensesByYearSummary,
+  leadingYearCount,
   monthlyExpensesSummary,
   rangeStandoutSentence,
   spendingPaceSummary,
@@ -220,5 +221,28 @@ describe("earlier years' range wording", () => {
     expect(rangeStandoutSentence(latest([150, 999]), band, "2026-02")).toBe("Within the 2019–2021 range every month so far.");
     expect(rangeStandoutSentence(latest([999]), band, "2026-01")).toBe("");
     expect(rangeStandoutSentence([], band)).toBe("");
+  });
+});
+
+describe("leadingYearCount", () => {
+  const months = (n: number) => Array.from({ length: 12 }, (_, i) => (i < n ? 1_000 : null));
+  const rows = (n: number): YearMonthSeries[] => [
+    { year: 2025, values: months(12) },
+    { year: 2026, values: months(12) },
+    { year: 2027, values: months(n) },
+  ];
+
+  it("leads with last year too while this year has under two months", () => {
+    expect(leadingYearCount(rows(0), "2027-01")).toBe(2);
+    expect(leadingYearCount(rows(1), "2027-01")).toBe(2);
+  });
+
+  it("leads with this year alone from its second month", () => {
+    expect(leadingYearCount(rows(2), "2027-02")).toBe(1);
+  });
+
+  it("leads with one line when the newest year is complete or alone", () => {
+    expect(leadingYearCount(rows(12).slice(0, 2), "2027-01")).toBe(1);
+    expect(leadingYearCount([{ year: 2027, values: months(1) }], "2027-01")).toBe(1);
   });
 });

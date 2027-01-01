@@ -45,6 +45,7 @@ export {
   monthlyExpensesSummary,
   spendingPaceSummary,
   throughSpan,
+  leadingYearCount,
   yearLines,
   yearMonthDetail,
   yearMonthValue,

@@ -2,9 +2,17 @@
 
 import { fmt, fmtCompact } from "@/lib/budget";
 import { gappedLinePath, linePath, seriesDash, splitLastSegment } from "@/lib/charts/path";
-import type { AxisFormat, ChartSeries, LineBand as LineBandSpec, LineSeries, PointDetail, XTick } from "@/types/charts";
+import type {
+  AxisFormat,
+  ChartSeries,
+  LineBand as LineBandSpec,
+  LineSeries,
+  PointDetail,
+  XTick,
+} from "@/types/charts";
 
 import { ChartLegend } from "./ChartLegend";
+import { END_LABEL_CHAR_WIDTH, END_LABEL_GAP, EndLabels } from "./EndLabels";
 import { IN_PROGRESS_DASH } from "./in-progress-mark";
 import { LineBand } from "./LineBand";
 import { LinePlot } from "./LinePlot";
@@ -30,6 +38,11 @@ import { LinePlot } from "./LinePlot";
  *   value sets behind the lines (`LineBand`), such as the gap between two
  *   series or a low-to-high range. Its values count toward the axis domain.
  *   `bandLegend` adds light swatch entries naming what each tone means.
+ * - **End labels** (`endLabels`): each line is named at its last point, in
+ *   muted text (small text needs 4.5:1, which a faded line tone may not
+ *   reach), so the reader needn't match lines to the legend. Labels that
+ *   would overlap are spread apart (`EndLabels`), and the frame reserves room
+ *   past the last slot for them.
  * - **Hover/focus** reveals every series' value for that slot. Pass `detail` to
  *   override the default wording: one "Series $value" line per series.
  */
@@ -45,6 +58,7 @@ export function MultiLineChart({
   detail,
   bands = [],
   bandLegend = [],
+  endLabels = false,
 }: {
   /** One x label per slot, left to right. */
   labels: string[];
@@ -66,6 +80,8 @@ export function MultiLineChart({
   bands?: LineBandSpec[];
   /** Legend entries for the band tones, shown after the series as swatches. */
   bandLegend?: ChartSeries[];
+  /** Name each line at its last point. */
+  endLabels?: boolean;
 }) {
   const styled = series.map((s, i) => ({ ...s, dash: s.dash ?? seriesDash(i) }));
   const values = [
@@ -86,9 +102,14 @@ export function MultiLineChart({
     return at.length > 0 ? Math.max(...at) : null;
   };
 
+  // Room past the last slot for the longest label, plus the gap from the marker.
+  const longest = styled.reduce((n, s) => Math.max(n, s.label.length), 0);
+  const endRoom = endLabels && longest > 0 ? END_LABEL_GAP + longest * END_LABEL_CHAR_WIDTH : 0;
+
   return (
     <div>
       <LinePlot
+        endRoom={endRoom}
         labels={labels}
         values={values}
         ariaLabel={ariaLabel}
@@ -144,6 +165,7 @@ export function MultiLineChart({
               </g>
             );
           }),
+          ...(endLabels ? [<EndLabels key="end-labels" series={styled} geometry={g} />] : []),
         ]}
       </LinePlot>
       <ChartLegend

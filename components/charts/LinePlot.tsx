@@ -52,6 +52,7 @@ export function LinePlot({
   xTicks,
   detail,
   anchor,
+  endRoom = 0,
   children,
 }: {
   /** One x label per slot, left to right. */
@@ -74,6 +75,8 @@ export function LinePlot({
   detail?: (i: number) => PointDetail;
   /** The value the tooltip for slot `i` sits above. */
   anchor?: (i: number) => number | null;
+  /** Extra right margin, for labels drawn past the last slot (`MultiLineChart` `endLabels`). */
+  endRoom?: number;
   children: (geometry: LineGeometry, active: number | null) => ReactNode;
 }) {
   const [active, setActive] = useState<number | null>(null);
@@ -90,7 +93,7 @@ export function LinePlot({
   const H = plotHeight(W);
   const digits = axisDigits(ticks, formatAxis);
   const padL = gutterWidth(ticks.map((t) => formatAxis(t, digits)));
-  const innerW = W - padL - PAD.r;
+  const innerW = W - padL - PAD.r - endRoom;
   const innerH = H - PAD.t - PAD.b;
 
   const yScale = extentScale(niceMin, niceMax, innerH);

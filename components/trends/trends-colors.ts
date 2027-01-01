@@ -26,19 +26,25 @@ export const TRENDS_COLORS = {
 } as const;
 
 /**
- * Earlier years, newest first, after the current year: a stepped neutral ramp
- * that fades with age. Each step stays over 3:1 on the card in both themes.
- * Lines also keep their own dash patterns, so years never differ by colour alone.
+ * Earlier years, newest first, after the leading years: spending plum at
+ * falling strength, so every line still reads as spending (ADR 0002 §8). The
+ * steps are only slightly apart (85% to 75% is about 1.2:1), so the fade is a
+ * hint, not what tells years apart: the dash patterns and the year labels at
+ * line ends do that. Each step stays over 3:1 on the card in both
+ * themes (light: 4.1:1 and 3.3:1; dark: 5.4:1 and 4.5:1); plum below 75% drops
+ * under 3:1 in light mode, so the ramp can't go further. Years never differ by
+ * colour alone. Literal class names, so Tailwind generates them.
  */
-const EARLIER_YEAR_TONES = ["text-muted-foreground", "text-muted-foreground/70"] as const;
+const EARLIER_YEAR_TONES = ["text-chart-6/85", "text-chart-6/75"] as const;
 
 /**
- * Tones for year series, newest first: the current year in `currentTone` (the
- * measure's own colour), then the neutral ramp. Years past the ramp keep its
- * faintest step.
+ * Tones for spending's year series (C7, C8), newest first: the first
+ * `leading` years in full spending plum, then the fading ramp. Years past the
+ * ramp keep its faintest step. `leading` is 2 early in a year, when this year
+ * has too little data to be the chart's main line (`leadingYearCount`).
  */
-export function yearTones(currentTone: string, count: number): string[] {
+export function yearTones(count: number, leading = 1): string[] {
   return Array.from({ length: count }, (_, i) =>
-    i === 0 ? currentTone : EARLIER_YEAR_TONES[Math.min(i - 1, EARLIER_YEAR_TONES.length - 1)],
+    i < leading ? TRENDS_COLORS.spent : EARLIER_YEAR_TONES[Math.min(i - leading, EARLIER_YEAR_TONES.length - 1)],
   );
 }

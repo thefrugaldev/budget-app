@@ -86,6 +86,19 @@ function moreOrLessSentence(current: number, prior: number, label: string): stri
 }
 
 /**
+ * How many of the newest year lines draw at full strength (C7, C8): normally
+ * 1, this year. Early in a year, while this year has fewer than two months
+ * recorded, its line is a dot or a stub, so last year draws at full strength
+ * too and the chart keeps a clear main line. Rows are oldest first.
+ */
+export function leadingYearCount(rows: YearMonthSeries[], currentYm: string): number {
+  const newest = rows[rows.length - 1];
+  if (!newest || rows.length < 2 || !isYearInProgress(newest.year, currentYm)) return 1;
+  const recorded = newest.values.filter((v) => v !== null && v !== undefined).length;
+  return recorded < 2 ? 2 : 1;
+}
+
+/**
  * One line per year for the month-by-month charts (C7, C8), newest first so
  * the year in progress is the solid, primary line and leads the legend.
  * `tones` colours them in that order (the page's colour map decides them,
