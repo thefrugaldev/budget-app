@@ -1,3 +1,4 @@
+import { serializePreferenceCookie } from "@/lib/preference-cookie";
 import type { ViewPreference } from "@/types/view";
 
 /**
@@ -12,9 +13,6 @@ export const VIEW_COOKIE = "budget-view";
 /** The default when no preference is stored — cards stay the default (#203). */
 export const DEFAULT_VIEW: ViewPreference = "card";
 
-/** A year, in seconds — the persisted preference outlives the session. */
-const VIEW_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
-
 /**
  * Coerce an arbitrary stored value into a valid preference, defaulting to
  * {@link DEFAULT_VIEW} for anything unrecognised (missing cookie, legacy value,
@@ -28,11 +26,7 @@ export function parseViewPreference(
   return raw === "card" || raw === "list" ? raw : DEFAULT_VIEW;
 }
 
-/**
- * The `document.cookie` assignment string that persists a choice. Pure (no DOM)
- * so it's unit-testable; the hook assigns the result. `SameSite=Lax` and a
- * root path keep it readable by every server render of the app.
- */
+/** The `document.cookie` assignment that persists a choice (`serializePreferenceCookie`). */
 export function serializeViewCookie(view: ViewPreference): string {
-  return `${VIEW_COOKIE}=${view}; path=/; max-age=${VIEW_COOKIE_MAX_AGE}; samesite=lax`;
+  return serializePreferenceCookie(VIEW_COOKIE, view);
 }

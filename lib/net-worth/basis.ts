@@ -46,15 +46,17 @@ export function netWorthHeadlineForBasis(
   let liquidAssets = 0;
   let property = 0;
   let liabilities = 0;
+  let net = 0;
   for (const account of accounts) {
     if (account.closedAt) continue;
     const value = accountValue(account, priceFor);
+    const signed = account.class === "liability" ? -value : value;
+    if (isCountedInBasis(account, basis)) net += signed;
     if (account.class === "liability") liabilities += value;
-    else if (isNestEggAccount(account)) liquidAssets += value;
+    else if (isCountedInBasis(account, "liquid")) liquidAssets += value;
     else property += value;
   }
   const assets = liquidAssets + property;
-  const net = basis === "liquid" ? liquidAssets : assets - liabilities;
   return { basis, net, liquidAssets, property, assets, liabilities };
 }
 
@@ -66,7 +68,7 @@ export function netWorthHeadlineForBasis(
  * show the home and loan records beginning as a jump of their net value.
  */
 export function netWorthBasisSeries(accounts: Account[], snapshots: Snapshot[]): NetWorthBasisSeries {
-  const homeIds = new Set(accounts.filter((a) => !isNestEggAccount(a)).map((a) => a.id));
+  const homeIds = new Set(accounts.filter((a) => !isCountedInBasis(a, "liquid")).map((a) => a.id));
   let first: string | null = null;
   for (const s of snapshots) {
     if (homeIds.has(s.accountId) && (first === null || s.date < first)) first = s.date;
