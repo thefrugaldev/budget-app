@@ -57,6 +57,17 @@ export function toggleAccountSelection(
 }
 
 /**
+ * Whether two selections hold the same accounts, in any order. The chart
+ * stores a pick that matches the basis default as "untouched" (#263), so it
+ * keeps following the basis and Reset stays hidden.
+ */
+export function sameAccountSelection(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((id) => set.has(id));
+}
+
+/**
  * Each account's line label (story 9): its name, made distinct where names
  * repeat. Within a set of accounts sharing a name (ignoring case and edge
  * spaces), the first qualifier that tells them all apart is added after " · ":

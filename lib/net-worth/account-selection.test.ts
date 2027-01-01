@@ -8,6 +8,7 @@ import {
   accountSelectorGroups,
   defaultAccountSelection,
   hasLiquidHistoryBefore,
+  sameAccountSelection,
   toggleAccountSelection,
 } from "./account-selection";
 
@@ -150,5 +151,25 @@ describe("toggleAccountSelection", () => {
 
   it("ignores an unknown id", () => {
     expect(toggleAccountSelection(accounts, ["hysa"], "nope", true)).toEqual(["hysa"]);
+  });
+});
+
+describe("sameAccountSelection", () => {
+  it("matches the same accounts in any order", () => {
+    expect(sameAccountSelection(["a", "b"], ["b", "a"])).toBe(true);
+  });
+
+  it("differs when an account is added, removed or swapped", () => {
+    expect(sameAccountSelection(["a"], ["a", "b"])).toBe(false);
+    expect(sameAccountSelection(["a", "b"], ["a"])).toBe(false);
+    expect(sameAccountSelection(["a", "b"], ["a", "c"])).toBe(false);
+  });
+
+  it("treats a toggle undone as the default again", () => {
+    const def = defaultAccountSelection(accounts, "liquid");
+    const off = toggleAccountSelection(accounts, def, "hysa", false);
+    const back = toggleAccountSelection(accounts, off, "hysa", true);
+    expect(sameAccountSelection(off, def)).toBe(false);
+    expect(sameAccountSelection(back, def)).toBe(true);
   });
 });

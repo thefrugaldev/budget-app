@@ -17,6 +17,7 @@ import {
   accountSelectorGroups,
   defaultAccountSelection,
   hasLiquidHistoryBefore,
+  sameAccountSelection,
   toggleAccountSelection,
 } from "@/lib/net-worth/account-selection";
 import { rangeSlice } from "@/lib/net-worth/range-window";
@@ -45,8 +46,8 @@ const LINE_COLORS = [
  *   accounts it counts (`defaultAccountSelection`), so the lines add up to the
  *   Trajectory above. The picker (`NetWorthAccountPicker`, stories 4–7)
  *   narrows or widens that; a basis switch then leaves the pick alone, and
- *   Reset returns to the default. A liability is drawn as the amount owed and named
- *   "(owed)" (story 10).
+ *   Reset returns to the default. A liability is drawn as the amount owed
+ *   and named "(owed)" (story 10).
  * - **Built for short history** (stories 11, 12): a dot marks each month an
  *   account was actually recorded, and a note says when account-by-account
  *   records start if earlier history exists only as a combined total.
@@ -71,6 +72,7 @@ export function NetWorthByAccount({ accounts, snapshots }: { accounts: Account[]
   }, [accounts, snapshots]);
   // The owner's pick, or null to follow the basis default (story 7). Once
   // picked, a basis switch leaves it alone; Reset returns to the default.
+  // Stored as null whenever it matches the default, so "picked" means changed.
   const [picked, setPicked] = useState<string[] | null>(null);
   const defaultSelection = useMemo(() => defaultAccountSelection(accounts, basis), [accounts, basis]);
   const selected = picked ?? defaultSelection;
@@ -89,6 +91,11 @@ export function NetWorthByAccount({ accounts, snapshots }: { accounts: Account[]
   }, [accounts, snapshots, selected]);
 
   const enoughForChart = history.yms.length >= 2;
+  // Picked accounts never checked in have no line in any range, so they're
+  // named here rather than in the window's no-records note.
+  const neverRecorded = selected
+    .filter((id) => !history.lines.some((l) => l.accountId === id))
+    .map((id) => labels.get(id) ?? id);
 
   return (
     <section aria-labelledby="nw-by-account-title" className="rounded-3xl bg-card p-5 ring-1 ring-border sm:p-6">
@@ -106,7 +113,12 @@ export function NetWorthByAccount({ accounts, snapshots }: { accounts: Account[]
             accounts={accounts}
             labels={labels}
             selected={selected}
-            onToggle={(id, on) => setPicked(toggleAccountSelection(accounts, selected, id, on))}
+            onToggle={(id, on) => {
+              // A pick put back to the default counts as untouched again, so
+              // it follows the basis and Reset hides.
+              const next = toggleAccountSelection(accounts, selected, id, on);
+              setPicked(sameAccountSelection(next, defaultSelection) ? null : next);
+            }}
             onReset={picked === null ? null : () => setPicked(null)}
           />
           {enoughForChart && <NetWorthRangeControl value={range} onChange={setRange} />}
@@ -123,6 +135,9 @@ export function NetWorthByAccount({ accounts, snapshots }: { accounts: Account[]
         renderWindow(history, labels, order, rangeSlice(history.yms, range, currentYm))
       )}
 
+      {neverRecorded.length > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">No records yet for {neverRecorded.join(", ")}.</p>
+      )}
       {recordsNote && <p className="mt-3 text-xs text-muted-foreground">{recordsNote}</p>}
     </section>
   );
