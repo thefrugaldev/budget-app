@@ -7,6 +7,7 @@ import { useTrendsCompare } from "@/hooks/useTrendsCompare";
 import {
   MONTH_AXIS_LABELS,
   bandValue,
+  leadingYearCount,
   comparedRows,
   earlierRangeLabel,
   earlierYearsBand,
@@ -24,8 +25,9 @@ import type { YearMonthSeries } from "@/types/trends";
  * or focus names the month and every year's value; and an sr-only table gives
  * the same figures by month. The month in progress ends the newest line with
  * a dashed segment and a hollow marker, and says "so far" in the tooltip and
- * table (#236 chunk 7). The newest year is drawn in the spending tone and
- * earlier years in fading neutral tints (#236 chunk 8).
+ * table (#236 chunk 7). Every year is drawn in spending plum, the newest at
+ * full strength and earlier years fading, each named at its line's end; early
+ * in a year, last year is drawn at full strength too (`leadingYearCount`).
  *
  * Compare with (#236 chunk 12) decides the other years, from the shared URL
  * param, so both charts follow one choice: the last 2 years, chosen years, or
@@ -57,7 +59,7 @@ export function YearMonthLines({
   const rows = comparedRows(allRows, compare);
   if (rows.length === 0) return null;
   const band = compare.kind === "range" ? earlierYearsBand(allRows, rangeYears) : undefined;
-  const lines = yearLines(rows, yearTones(TRENDS_COLORS.spent, rows.length), currentYm);
+  const lines = yearLines(rows, yearTones(rows.length, leadingYearCount(rows, currentYm)), currentYm);
   const rangeLabel = band ? earlierRangeLabel(band) : null;
   const summary = [summarize(rows), band ? rangeStandoutSentence(rows, band, currentYm) : ""]
     .filter(Boolean)
@@ -75,6 +77,7 @@ export function YearMonthLines({
         bandLegend={rangeLabel ? [{ key: "range", label: rangeLabel, colorClass: TRENDS_COLORS.secondary }] : []}
         ariaLabel={`${name}. ${summary}`}
         detail={(i) => yearMonthDetail(rows, i, currentYm, band)}
+        endLabels
       />
       <ChartDataTable
         caption={name}

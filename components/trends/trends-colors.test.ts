@@ -19,16 +19,20 @@ describe("TRENDS_COLORS", () => {
 });
 
 describe("yearTones", () => {
-  it("leads with the measure's tone, then fades through the neutral ramp", () => {
-    expect(yearTones("text-chart-6", 3)).toEqual([
-      "text-chart-6",
-      "text-muted-foreground",
-      "text-muted-foreground/70",
-    ]);
+  it("leads with spending plum, then fades through plum at lower strength", () => {
+    expect(yearTones(3)).toEqual(["text-chart-6", "text-chart-6/85", "text-chart-6/75"]);
   });
 
   it("keeps the faintest step for years past the ramp, and handles one year", () => {
-    expect(yearTones("x", 5).slice(3)).toEqual(["text-muted-foreground/70", "text-muted-foreground/70"]);
-    expect(yearTones("x", 1)).toEqual(["x"]);
+    expect(yearTones(5).slice(3)).toEqual(["text-chart-6/75", "text-chart-6/75"]);
+    expect(yearTones(1)).toEqual(["text-chart-6"]);
+  });
+
+  it("draws the first two years at full strength when asked", () => {
+    expect(yearTones(4, 2)).toEqual(["text-chart-6", "text-chart-6", "text-chart-6/85", "text-chart-6/75"]);
+  });
+
+  it("never uses a grey tone, so every year reads as spending", () => {
+    for (const tone of yearTones(6, 2)) expect(tone).toMatch(/^text-chart-6/);
   });
 });
