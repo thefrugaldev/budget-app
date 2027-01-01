@@ -7,6 +7,7 @@ import {
   accountRecordsStartYm,
   accountSelectorGroups,
   defaultAccountSelection,
+  hasLiquidHistoryBefore,
 } from "./account-selection";
 
 const hysa: Account = { id: "hysa", name: "HYSA", class: "asset", kind: "cash", institution: "Bank A" };
@@ -110,5 +111,21 @@ describe("accountRecordsStartYm", () => {
 
   it("is null when no open cash or investment account has a snapshot", () => {
     expect(accountRecordsStartYm(accounts, [{ accountId: "home", date: "2020-01-31", value: 1 }])).toBeNull();
+  });
+});
+
+describe("hasLiquidHistoryBefore", () => {
+  it("is true when a closed cash account holds earlier history", () => {
+    const snapshots: Snapshot[] = [{ accountId: "agg", date: "2026-06-30", value: 100 }];
+    expect(hasLiquidHistoryBefore(accounts, snapshots, "2026-08")).toBe(true);
+  });
+
+  it("ignores earlier home and loan history", () => {
+    const snapshots: Snapshot[] = [
+      { accountId: "home", date: "2020-01-31", value: 200 },
+      { accountId: "mtg", date: "2020-01-31", value: 50 },
+      { accountId: "hysa", date: "2026-08-03", value: 20 },
+    ];
+    expect(hasLiquidHistoryBefore(accounts, snapshots, "2026-08")).toBe(false);
   });
 });

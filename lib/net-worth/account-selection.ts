@@ -2,7 +2,6 @@ import type { Account, NetWorthBasis, Snapshot } from "@/types/net-worth";
 
 import { accountTypeLabel } from "./account-type-label";
 import { isCountedInBasis } from "./basis";
-import { isNestEggAccount } from "./valuation";
 
 /**
  * Which accounts the per-account chart offers and shows, and what each line is
@@ -92,10 +91,22 @@ function distinctNames(group: Account[]): string[] {
  * when no such account has a snapshot.
  */
 export function accountRecordsStartYm(accounts: Account[], snapshots: Snapshot[]): string | null {
-  const ids = new Set(accounts.filter((a) => !a.closedAt && isNestEggAccount(a)).map((a) => a.id));
+  const ids = new Set(accounts.filter((a) => !a.closedAt && isCountedInBasis(a, "liquid")).map((a) => a.id));
   let first: string | null = null;
   for (const s of snapshots) {
     if (ids.has(s.accountId) && (first === null || s.date < first)) first = s.date;
   }
   return first?.slice(0, 7) ?? null;
+}
+
+/**
+ * Whether cash or investment history exists before `ym`, the month
+ * account-by-account records start: history kept by accounts since closed,
+ * such as a combined total recorded before per-account check-ins. The chart
+ * says so only then, so the note never claims an earlier total that isn't
+ * there.
+ */
+export function hasLiquidHistoryBefore(accounts: Account[], snapshots: Snapshot[], ym: string): boolean {
+  const ids = new Set(accounts.filter((a) => isCountedInBasis(a, "liquid")).map((a) => a.id));
+  return snapshots.some((s) => ids.has(s.accountId) && s.date.slice(0, 7) < ym);
 }

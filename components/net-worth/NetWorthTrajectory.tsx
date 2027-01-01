@@ -8,8 +8,11 @@ import { useLocalTodayIso } from "@/hooks/useLocalTodayIso";
 import { useNetWorthBasisView } from "@/hooks/useNetWorthBasisView";
 import { dayLabel, fmt, monthLabel, monthLabelShort } from "@/lib/budget";
 import { netWorthPointDetail } from "@/lib/net-worth/point-detail";
+import { rangeSlice } from "@/lib/net-worth/range-window";
 import { cn } from "@/lib/utils";
-import type { NetWorthPoint } from "@/types/net-worth";
+import type { NetWorthPoint, NetWorthRange } from "@/types/net-worth";
+
+import { NetWorthRangeControl } from "./NetWorthRangeControl";
 
 /**
  * The Net Worth trajectory (#109 chunk 9, story 9): recorded monthly history as
@@ -35,13 +38,6 @@ import type { NetWorthPoint } from "@/types/net-worth";
  * individually-labelled points; and the visible series is mirrored in a
  * visually-hidden data table.
  */
-type Range = "ytd" | "12m" | "all";
-const RANGES: { key: Range; label: string }[] = [
-  { key: "ytd", label: "YTD" },
-  { key: "12m", label: "12M" },
-  { key: "all", label: "All" },
-];
-
 export function NetWorthTrajectory({
   lastCheckIn,
 }: {
@@ -49,7 +45,7 @@ export function NetWorthTrajectory({
   lastCheckIn: string | null;
 }) {
   const { series } = useNetWorthBasisView();
-  const [range, setRange] = useState<Range>("12m");
+  const [range, setRange] = useState<NetWorthRange>("12m");
   // Local calendar month (SSR-safe: "" until hydrated) so YTD's year boundary
   // follows the user's clock, not the server's UTC — the same drift the chunk-8
   // `localTodayIso` extraction closed. Empty pre-hydration only affects YTD, and
@@ -80,27 +76,7 @@ export function NetWorthTrajectory({
             {lastCheckIn && ` · last ${dayLabel(lastCheckIn, undefined, { withOtherYear: true })}`}
           </p>
         </div>
-        {enoughForChart && (
-          <div role="group" aria-label="Time range" className="flex items-center gap-1">
-            {RANGES.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                aria-pressed={range === r.key}
-                onClick={() => setRange(r.key)}
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  range === r.key
-                    ? "bg-foreground text-background ring-foreground"
-                    : "bg-card text-muted-foreground ring-border hover:text-foreground",
-                )}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-        )}
+        {enoughForChart && <NetWorthRangeControl value={range} onChange={setRange} />}
       </div>
 
       {!enoughForChart ? (
@@ -199,13 +175,14 @@ function renderTrend(visible: NetWorthPoint[]) {
   );
 }
 
-// Scope the series to a window. "12m" is the trailing twelve recorded points;
-// "ytd" is the current calendar year (by `currentYm`); "all" is the whole series.
-// YTD can legitimately return [] or a single point early in a new year — callers
-// gate on the result length rather than assuming ≥2.
-function sliceByRange(series: NetWorthPoint[], range: Range, currentYm: string): NetWorthPoint[] {
-  if (range === "all") return series;
-  if (range === "12m") return series.slice(-12);
-  const year = currentYm.slice(0, 4);
-  return series.filter((p) => p.ym.slice(0, 4) === year);
+// Scope the series to a window (`rangeSlice`). YTD can legitimately return []
+// or a single point early in a new year, so callers gate on the result length
+// rather than assuming ≥2.
+function sliceByRange(series: NetWorthPoint[], range: NetWorthRange, currentYm: string): NetWorthPoint[] {
+  const [start, end] = rangeSlice(
+    series.map((p) => p.ym),
+    range,
+    currentYm,
+  );
+  return series.slice(start, end);
 }

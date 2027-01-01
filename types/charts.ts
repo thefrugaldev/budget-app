@@ -56,6 +56,12 @@ export type LineSeries = ChartSeries & {
   inProgress?: boolean;
   /** Draws the line heavier, for the series the chart is about (#236 chunk 10). */
   emphasis?: boolean;
+  /**
+   * Slots that get a dot, one flag per value (#263): for example the months an
+   * account was actually recorded, so a line with a few points still reads as
+   * points. The last value always gets its marker either way.
+   */
+  markers?: boolean[];
 };
 
 /**
