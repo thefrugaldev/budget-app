@@ -7,6 +7,7 @@ import { MultiLineChart } from "@/components/charts/MultiLineChart";
 import { useLocalTodayIso } from "@/hooks/useLocalTodayIso";
 import { useNetWorthBasisView } from "@/hooks/useNetWorthBasisView";
 import { fmt, monthLabel, monthLabelShort, monthShortYear } from "@/lib/budget";
+import { seriesDash } from "@/lib/charts/path";
 import { yearTicks } from "@/lib/charts/year-ticks";
 import { accountHistorySeries } from "@/lib/net-worth/account-history";
 import { accountPointDetail } from "@/lib/net-worth/account-point-detail";
@@ -122,14 +123,16 @@ function renderWindow(
     );
   }
 
-  // Colours follow an account's place in the selection, so a line keeps its
-  // tone when the range changes.
+  // Colour and dash both follow an account's place in the selection, so a
+  // line keeps its look when the range changes, and the pair (6 tones, 4
+  // dashes) repeats only every 12 accounts.
   const series: LineSeries[] = lines.map((line) => {
     const i = selected.indexOf(line.accountId);
     return {
       key: line.accountId,
       label: labels.get(line.accountId) ?? line.accountId,
       colorClass: LINE_COLORS[i % LINE_COLORS.length],
+      dash: seriesDash(i),
       values: line.values.slice(start, end),
       markers: line.recorded.slice(start, end),
     };
