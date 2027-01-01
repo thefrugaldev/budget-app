@@ -20,7 +20,7 @@ import { isNestEggAccount, signedContribution } from "./valuation";
  * supplies the sign.
  *
  * **History is defined purely over snapshots — this function does not read
- * `closedAt`** (unlike {@link netWorthHeadline} / {@link nestEgg}, which drop
+ * `closedAt`** (unlike `netWorthHeadlineForBasis` / {@link nestEgg}, which drop
  * closed accounts from the *live* view). That is deliberate and ADR-faithful:
  * "the chart plots recorded snapshots, never reconstructions." A closed
  * account's history therefore stays in the series (story 16), and it stops

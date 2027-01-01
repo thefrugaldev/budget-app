@@ -5,7 +5,8 @@ import { useState } from "react";
 
 import { LineChart } from "@/components/charts/LineChart";
 import { useLocalTodayIso } from "@/hooks/useLocalTodayIso";
-import { fmt, monthLabel, monthLabelShort } from "@/lib/budget";
+import { useNetWorthBasisView } from "@/hooks/useNetWorthBasisView";
+import { dayLabel, fmt, monthLabel, monthLabelShort } from "@/lib/budget";
 import { netWorthPointDetail } from "@/lib/net-worth/point-detail";
 import { cn } from "@/lib/utils";
 import type { NetWorthPoint } from "@/types/net-worth";
@@ -25,6 +26,10 @@ import type { NetWorthPoint } from "@/types/net-worth";
  * upstream). Below two recorded months there's no trajectory to draw, so it
  * invites the next check-in instead of rendering a degenerate one-point line.
  *
+ * It draws the chosen net worth basis's history (#257, `useNetWorthBasisView`),
+ * and a caption says the points are stored at check-ins and when the last one
+ * was, since the hero above reprices investments live and the two can differ.
+ *
  * A11y (story 22): the change carries a direction word for screen readers (not
  * color/arrow alone); the chart is a labelled `role="img"` with focusable,
  * individually-labelled points; and the visible series is mirrored in a
@@ -37,7 +42,13 @@ const RANGES: { key: Range; label: string }[] = [
   { key: "all", label: "All" },
 ];
 
-export function NetWorthTrajectory({ series }: { series: NetWorthPoint[] }) {
+export function NetWorthTrajectory({
+  lastCheckIn,
+}: {
+  /** ISO date of the most recent check-in, for the caption. */
+  lastCheckIn: string | null;
+}) {
+  const { series } = useNetWorthBasisView();
   const [range, setRange] = useState<Range>("12m");
   // Local calendar month (SSR-safe: "" until hydrated) so YTD's year boundary
   // follows the user's clock, not the server's UTC — the same drift the chunk-8
@@ -60,9 +71,15 @@ export function NetWorthTrajectory({ series }: { series: NetWorthPoint[] }) {
       className="rounded-3xl bg-card p-5 ring-1 ring-border sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="nw-trajectory-title" className="font-heading text-xl font-semibold tracking-tight">
-          Trajectory
-        </h2>
+        <div>
+          <h2 id="nw-trajectory-title" className="font-heading text-xl font-semibold tracking-tight">
+            Trajectory
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Recorded at each check-in
+            {lastCheckIn && ` · last ${dayLabel(lastCheckIn, undefined, { withOtherYear: true })}`}
+          </p>
+        </div>
         {enoughForChart && (
           <div role="group" aria-label="Time range" className="flex items-center gap-1">
             {RANGES.map((r) => (

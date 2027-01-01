@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fmt, fmtPct, fmtSigned, fmtSignedCompact, fmtSignedPct, monthName } from "./format";
+import { dayLabel, fmt, fmtPct, fmtSigned, fmtSignedCompact, fmtSignedPct, monthName } from "./format";
 
 describe("fmt", () => {
   it("shows whole dollars once the magnitude clears $100", () => {
@@ -92,5 +92,25 @@ describe("fmtSignedCompact", () => {
   it("reads zero, and anything that rounds to it, unsigned", () => {
     expect(fmtSignedCompact(0)).toBe("$0");
     expect(fmtSignedCompact(-0.3)).toBe("$0");
+  });
+});
+
+describe("dayLabel", () => {
+  const today = new Date("2027-01-01T12:00:00Z");
+
+  it("names today and yesterday, across a year boundary", () => {
+    expect(dayLabel("2027-01-01", today)).toBe("Today");
+    expect(dayLabel("2026-12-31", today)).toBe("Yesterday");
+  });
+
+  it("leaves the year off by default", () => {
+    expect(dayLabel("2024-03-29", today)).toBe("Fri, Mar 29");
+  });
+
+  it("adds the year to a day in another year when asked, and only then", () => {
+    expect(dayLabel("2024-03-29", today, { withOtherYear: true })).toBe("Fri, Mar 29, 2024");
+    expect(dayLabel("2026-12-03", today, { withOtherYear: true })).toBe("Thu, Dec 3, 2026");
+    const midYear = new Date("2026-12-20T12:00:00Z");
+    expect(dayLabel("2026-12-03", midYear, { withOtherYear: true })).toBe("Thu, Dec 3");
   });
 });

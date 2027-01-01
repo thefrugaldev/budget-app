@@ -6,7 +6,6 @@ import {
   accountValue,
   isNestEggAccount,
   nestEgg,
-  netWorthHeadline,
   signedContribution,
   unpricedHoldingCount,
 } from "./valuation";
@@ -112,36 +111,6 @@ describe("signedContribution", () => {
   it("adds assets and subtracts liabilities", () => {
     expect(signedContribution("asset", 100)).toBe(100);
     expect(signedContribution("liability", 100)).toBe(-100);
-  });
-});
-
-describe("netWorthHeadline", () => {
-  const accounts: Account[] = [
-    account({ id: "hysa", class: "asset", kind: "cash", balance: 20_000 }),
-    account({
-      id: "brk",
-      class: "asset",
-      kind: "investment",
-      holdings: [{ ticker: "VOO", quantity: 100 }], // 50_000
-    }),
-    account({ id: "house", class: "asset", kind: "property", balance: 450_000 }),
-    account({ id: "mortgage", class: "liability", balance: 300_000 }),
-  ];
-
-  it("splits assets and liabilities and nets them", () => {
-    expect(netWorthHeadline(accounts, priceFor)).toEqual({
-      assets: 520_000,
-      liabilities: 300_000,
-      net: 220_000,
-    });
-  });
-
-  it("excludes closed accounts from every subtotal", () => {
-    const withClosed = [
-      ...accounts,
-      account({ id: "old", class: "asset", kind: "cash", balance: 9_999, closedAt: "2025-01-31" }),
-    ];
-    expect(netWorthHeadline(withClosed, priceFor)).toEqual(netWorthHeadline(accounts, priceFor));
   });
 });
 

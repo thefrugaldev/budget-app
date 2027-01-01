@@ -4,16 +4,19 @@ import { cookies } from "next/headers";
 import { AddAccountButton } from "@/components/net-worth/AddAccountButton";
 import { CheckInButton } from "@/components/net-worth/CheckInButton";
 import { NetWorthAccounts } from "@/components/net-worth/NetWorthAccounts";
+import { NetWorthBasisControl } from "@/components/net-worth/NetWorthBasisControl";
+import { NetWorthBasisProvider } from "@/components/net-worth/NetWorthBasisProvider";
 import { NetWorthEmptyState } from "@/components/net-worth/NetWorthEmptyState";
 import { NetWorthHero } from "@/components/net-worth/NetWorthHero";
 import { NetWorthTrajectory } from "@/components/net-worth/NetWorthTrajectory";
 import { PriceStalenessNotice } from "@/components/net-worth/PriceStalenessNotice";
+import { isCountedInBasis, netWorthBasisSeries, netWorthHeadlineForBasis } from "@/lib/net-worth/basis";
+import { NET_WORTH_BASIS_COOKIE, parseNetWorthBasis } from "@/lib/net-worth/basis-preference";
 import { tickersNeedingQuotes } from "@/lib/net-worth/check-in";
 import { DEFAULT_QUOTE_TTL_MS, getQuotesWithAsOf } from "@/lib/net-worth/price/get-quotes";
 import { pricingStatus } from "@/lib/net-worth/pricing-status";
-import { latestSnapshotDates, monthlyNetWorthSeries } from "@/lib/net-worth/series";
+import { latestSnapshotDates } from "@/lib/net-worth/series";
 import { groupAccountsByInstitution } from "@/lib/net-worth/group-by-institution";
-import { netWorthHeadline } from "@/lib/net-worth/valuation";
 import { listAccounts, listInstitutions } from "@/lib/repositories/accounts";
 import { listSnapshots } from "@/lib/repositories/snapshots";
 import { parseViewPreference, VIEW_COOKIE } from "@/lib/view";
@@ -59,13 +62,22 @@ export default async function NetWorthPage() {
     ttlMs: DEFAULT_QUOTE_TTL_MS,
   });
 
-  const headline = netWorthHeadline(openAccounts, priceFor);
+  // The live headline on both net worth bases (#257), so the hero switches with
+  // the toggle and no round trip. The subtotals are the same on both.
+  const headlines = {
+    liquid: netWorthHeadlineForBasis(openAccounts, priceFor, "liquid"),
+    "including-home": netWorthHeadlineForBasis(openAccounts, priceFor, "including-home"),
+  };
+  const headline = headlines["including-home"];
   const lastUpdated = latestSnapshotDates(snapshots);
-  // Recorded history for the trajectory chart (story 9). Built over *all*
-  // accounts, not just open ones: a closed account's snapshots stay in the
-  // series (its closing $0 keeps it flat rather than dropping it), so history
-  // never silently rewrites itself (ADR 0003; story 16).
-  const trajectory = monthlyNetWorthSeries(accounts, snapshots);
+  const lastCheckIn = [...lastUpdated.values()].reduce<string | null>((a, d) => (a === null || d > a ? d : a), null);
+  // Recorded history on both bases for the trajectory chart (story 9). Built
+  // over *all* accounts, not just open ones: a closed account's snapshots stay
+  // in the series (its closing $0 keeps it flat rather than dropping it), so
+  // history never silently rewrites itself (ADR 0003; story 16).
+  const basisSeries = netWorthBasisSeries(accounts, snapshots);
+  const showBasisControl =
+    basisSeries.homeFromYm !== null || openAccounts.some((a) => !isCountedInBasis(a, "liquid"));
   // An account with any snapshot has history — it can be closed but not deleted,
   // and its class is locked. Drives the edit sheet's affordances.
   const accountsWithHistory = new Set(snapshots.map((s) => s.accountId));
@@ -103,39 +115,52 @@ export default async function NetWorthPage() {
   // painted in the chosen view from the first frame — no flash-then-switch
   // (#203, story 3). The route is already dynamic (live prices), so opting into
   // this request-time read costs nothing.
-  const initialView = parseViewPreference(
-    (await cookies()).get(VIEW_COOKIE)?.value,
-  );
+  const cookieStore = await cookies();
+  const initialView = parseViewPreference(cookieStore.get(VIEW_COOKIE)?.value);
+  // The remembered basis, shared with Trends (#257, story 6), read here so the
+  // first paint is already on it.
+  const initialBasis = parseNetWorthBasis(cookieStore.get(NET_WORTH_BASIS_COOKIE)?.value);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-10 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-28">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <NetWorthHero headline={headline} />
-        <div className="flex items-center gap-2">
-          {openAccounts.length > 0 && (
-            <CheckInButton accounts={openAccounts} prices={priceByTicker} />
-          )}
-          <AddAccountButton institutions={institutions} />
+    <NetWorthBasisProvider series={basisSeries} initialBasis={initialBasis}>
+      <div className="mx-auto w-full max-w-5xl px-6 py-10 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-28">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <NetWorthHero headlines={headlines} />
+          <div className="flex items-center gap-2">
+            {openAccounts.length > 0 && (
+              <CheckInButton accounts={openAccounts} prices={priceByTicker} />
+            )}
+            <AddAccountButton institutions={institutions} />
+          </div>
         </div>
+        {/* With no home or debt, both bases are the same figure, so it's left
+            out, and the hero keeps its usual gap. */}
+        {showBasisControl ? (
+          <div className="mt-4 mb-8">
+            <NetWorthBasisControl />
+          </div>
+        ) : (
+          <div className="mb-8" />
+        )}
+        <PriceStalenessNotice status={status} />
+
+        {/* Recorded history — omitted until the first check-in exists, so a fresh
+            setup isn't fronted by an empty chart (the check-in button is the cue). */}
+        {snapshots.length > 0 && (
+          <div className="mb-8">
+            <NetWorthTrajectory lastCheckIn={lastCheckIn} />
+          </div>
+        )}
+
+        <NetWorthAccounts
+          sections={sections}
+          prices={priceByTicker}
+          institutions={institutions}
+          accountsWithHistory={[...accountsWithHistory]}
+          lastUpdated={Object.fromEntries(lastUpdated)}
+          initialView={initialView}
+        />
       </div>
-      <PriceStalenessNotice status={status} />
-
-      {/* Recorded history — omitted until the first check-in exists, so a fresh
-          setup isn't fronted by an empty chart (the check-in button is the cue). */}
-      {trajectory.length > 0 && (
-        <div className="mb-8">
-          <NetWorthTrajectory series={trajectory} />
-        </div>
-      )}
-
-      <NetWorthAccounts
-        sections={sections}
-        prices={priceByTicker}
-        institutions={institutions}
-        accountsWithHistory={[...accountsWithHistory]}
-        lastUpdated={Object.fromEntries(lastUpdated)}
-        initialView={initialView}
-      />
-    </div>
+    </NetWorthBasisProvider>
   );
 }

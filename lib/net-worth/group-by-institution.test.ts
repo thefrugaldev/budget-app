@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Account, PriceLookup } from "@/types/net-worth";
 
 import { groupAccountsByInstitution } from "./group-by-institution";
-import { netWorthHeadline } from "./valuation";
+import { netWorthHeadlineForBasis } from "./basis";
 
 const prices: Record<string, number> = { VOO: 500, AAPL: 200 };
 const priceFor: PriceLookup = (ticker) => prices[ticker];
@@ -134,7 +134,7 @@ describe("section-total invariant (Net Worth page caller contract)", () => {
     account({ id: "old", class: "asset", kind: "cash", balance: 999_999, institution: "Ghost", closedAt: "2024-01-01" }),
   ];
   const open = accounts.filter((a) => !a.closedAt);
-  const headline = netWorthHeadline(accounts, priceFor);
+  const headline = netWorthHeadlineForBasis(accounts, priceFor, "including-home");
 
   it("asset institution subtotals sum to the headline asset total", () => {
     const groups = groupAccountsByInstitution(open.filter((a) => a.class === "asset"), priceFor);

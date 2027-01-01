@@ -5,8 +5,10 @@ import { AccountCardActions } from "@/components/net-worth/AccountCardActions";
 import { AccountRow } from "@/components/net-worth/AccountRow";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ViewToggle } from "@/components/ui/ViewToggle";
+import { useNetWorthBasisView } from "@/hooks/useNetWorthBasisView";
 import { useViewPreference } from "@/hooks/useViewPreference";
 import { fmt } from "@/lib/budget";
+import { isCountedInBasis } from "@/lib/net-worth/basis";
 import { accountValue, unpricedHoldingCount } from "@/lib/net-worth/valuation";
 import type {
   Account,
@@ -30,6 +32,10 @@ import type { ViewPreference } from "@/types/view";
  * thereafter (story 3). The toggle is a read affordance for everyone; the
  * per-item edit pencil (`AccountCardActions`) stays role-gated exactly as in the
  * card grid, so viewers see neither layout's edit control (story 6).
+ *
+ * Every account stays listed on both net worth bases, and section and
+ * institution subtotals stay the plain sum of what's listed (#257). An account
+ * the chosen basis leaves out is labelled "Not counted" instead (story 10).
  */
 export function NetWorthAccounts({
   sections,
@@ -50,6 +56,7 @@ export function NetWorthAccounts({
   initialView: ViewPreference;
 }) {
   const { view, setView } = useViewPreference(initialView);
+  const { basis } = useNetWorthBasisView();
   const priceFor: PriceLookup = (ticker) => prices[ticker];
   const historyIds = new Set(accountsWithHistory);
 
@@ -58,6 +65,7 @@ export function NetWorthAccounts({
     value: accountValue(account, priceFor),
     lastUpdated: lastUpdated[account.id],
     unpricedCount: unpricedHoldingCount(account, priceFor),
+    notCounted: !isCountedInBasis(account, basis),
   });
 
   const actionFor = (account: Account) => (

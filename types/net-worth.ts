@@ -143,6 +143,8 @@ export type AccountItemView = {
   lastUpdated?: string;
   /** Holdings with no usable price — surfaced as an incomplete-value hint. */
   unpricedCount?: number;
+  /** Left out of the net worth basis in view (#257): labelled "Not counted". */
+  notCounted?: boolean;
 };
 
 /**
@@ -156,16 +158,6 @@ export type NetWorthSection = {
   isLiability: boolean;
   total: number;
   groups: InstitutionGroup[];
-};
-
-/** The live net-worth headline: both subtotals plus the signed net figure. */
-export type NetWorthHeadline = {
-  /** Sum of open asset-account values. */
-  assets: number;
-  /** Sum of open liability-account values, as a positive magnitude. */
-  liabilities: number;
-  /** `assets − liabilities`. */
-  net: number;
 };
 
 /** One month of recorded net-worth history, for the trajectory chart. */

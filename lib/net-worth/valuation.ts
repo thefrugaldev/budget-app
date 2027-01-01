@@ -1,4 +1,4 @@
-import type { Account, AccountClass, NetWorthHeadline, PriceLookup } from "@/types/net-worth";
+import type { Account, AccountClass, PriceLookup } from "@/types/net-worth";
 
 /**
  * An account's own value — a class-agnostic magnitude in dollars. Investment
@@ -46,24 +46,6 @@ export function unpricedHoldingCount(account: Account, priceFor: PriceLookup): n
  */
 export function signedContribution(accountClass: AccountClass, value: number): number {
   return accountClass === "liability" ? -value : value;
-}
-
-/**
- * The live net-worth headline at current prices: the asset subtotal, the
- * liability subtotal (a positive magnitude), and net = assets − liabilities.
- * Closed accounts are excluded — they leave the headline but keep their history
- * (ADR 0003 / story 16).
- */
-export function netWorthHeadline(accounts: Account[], priceFor: PriceLookup): NetWorthHeadline {
-  let assets = 0;
-  let liabilities = 0;
-  for (const account of accounts) {
-    if (account.closedAt) continue;
-    const value = accountValue(account, priceFor);
-    if (account.class === "liability") liabilities += value;
-    else assets += value;
-  }
-  return { assets, liabilities, net: assets - liabilities };
 }
 
 /**

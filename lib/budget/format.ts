@@ -80,7 +80,17 @@ export function fmtCompact(amount: number, maximumFractionDigits = 1): string {
   });
 }
 
-export function dayLabel(iso: string, today = new Date()): string {
+/**
+ * A day as "Today", "Yesterday" or "Thu, Dec 3". With `withOtherYear`, a day in
+ * an earlier or later year than `today` adds its year ("Fri, Mar 29, 2024"), so
+ * an old date can't pass for a recent one (#257: an account last updated in
+ * 2024). UTC-pinned like the other date helpers.
+ */
+export function dayLabel(
+  iso: string,
+  today = new Date(),
+  { withOtherYear = false }: { withOtherYear?: boolean } = {},
+): string {
   const todayIso = today.toISOString().slice(0, 10);
   if (iso === todayIso) return "Today";
   const y = new Date(today);
@@ -90,6 +100,7 @@ export function dayLabel(iso: string, today = new Date()): string {
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...(withOtherYear && iso.slice(0, 4) !== todayIso.slice(0, 4) ? { year: "numeric" } : {}),
     timeZone: "UTC",
   });
 }
