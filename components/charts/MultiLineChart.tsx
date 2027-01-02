@@ -100,10 +100,6 @@ export function MultiLineChart({
     });
     return { title: labels[i], detail: parts.length > 0 ? parts.join("\n") : "No data" };
   };
-  const anchor = (i: number) => {
-    const at = styled.flatMap((s) => (s.values[i] === null || s.values[i] === undefined ? [] : [s.values[i] as number]));
-    return at.length > 0 ? Math.max(...at) : null;
-  };
 
   // Room past the last slot for the longest label, plus the gap from the marker.
   const longest = styled.reduce((n, s) => Math.max(n, s.label.length), 0);
@@ -121,7 +117,6 @@ export function MultiLineChart({
         maxLabels={maxLabels}
         xTicks={xTicks}
         detail={detail ?? defaultDetail}
-        anchor={anchor}
       >
         {(g, active) => [
           ...bands.map((b) => <LineBand key={"band-" + b.key} band={b} geometry={g} />),

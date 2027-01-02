@@ -17,3 +17,30 @@ describe("pointAriaLabel", () => {
     );
   });
 });
+
+describe("pointAriaLabel with table rows", () => {
+  const rows = [
+    { key: "a", label: "Savings", value: "$12,000", note: "+$300" },
+    { key: "b", label: "Brokerage", value: "$40,000" },
+  ];
+
+  it("reads the title, subtitle, then each row as label, value and note", () => {
+    expect(pointAriaLabel({ title: "November 2026", subtitle: "vs Oct", rows })).toBe(
+      "November 2026, vs Oct. Savings $12,000 +$300, Brokerage $40,000",
+    );
+  });
+
+  it("reads the footer last", () => {
+    expect(
+      pointAriaLabel({ title: "Nov", rows, footer: { key: "t", label: "Total shown", value: "$52,000" } }),
+    ).toBe("Nov. Savings $12,000 +$300, Brokerage $40,000, Total shown $52,000");
+  });
+
+  it("ignores the text detail when rows are set", () => {
+    expect(pointAriaLabel({ title: "Nov", detail: "ignored", rows: [rows[1]] })).toBe("Nov. Brokerage $40,000");
+  });
+
+  it("is just the title when there are no rows", () => {
+    expect(pointAriaLabel({ title: "Nov", rows: [] })).toBe("Nov");
+  });
+});

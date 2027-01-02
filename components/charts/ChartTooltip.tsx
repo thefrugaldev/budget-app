@@ -1,56 +1,82 @@
+import { TOOLTIP_GAP } from "@/lib/charts/tooltip-placement";
 import { cn } from "@/lib/utils";
-import type { PointDetail } from "@/types/charts";
+import type { PointDetail, TooltipPlacement } from "@/types/charts";
+
+import { ChartTooltipRows } from "./ChartTooltipRows";
 
 /**
- * The visual tooltip for a chart's active point, shared by `LineChart` and the
- * column charts. Render it inside the chart's `relative` wrapper, beside (not
- * inside) the `<svg>`.
+ * The visual tooltip for a chart's active point, shared by the line and column
+ * plots. Render it inside the plot's `relative` wrapper, after (not inside)
+ * the `<svg>`.
  *
- * It's positioned in the wrapper's percentage space from viewBox coordinates:
- * the SVG fills the wrapper, so viewBox units map linearly. It sits above the
- * point. `align` anchors it inward at the plot edges so a first or last tooltip
- * doesn't clip.
+ * - **Placement** comes from `tooltipPlacement` (#267): floating beside the
+ *   active slot's guide, level with the plot's top, positioned in the
+ *   wrapper's percentage space from viewBox units (the SVG fills the wrapper,
+ *   so they map linearly), or docked below the plot in the page flow on a
+ *   narrow chart.
+ * - **Text detail** (`detail`) shows as lines under the title, as before.
+ * - **Table rows** (`rows`, #267) show as a grid instead: line sample, name,
+ *   recorded/carried dot, value and note in aligned columns. No row wraps; a
+ *   long name is cut with an ellipsis so the columns stay aligned. Values are
+ *   tabular and in the medium weight, notes smaller and muted, so the eye reads
+ *   name, then value, then note. `subtitle` sits beside the title, and
+ *   `footer` is a last row below a rule.
  *
  * `aria-hidden`: the same text already reaches assistive tech through each
- * point's `aria-label` and the caller's data table.
+ * point's `aria-label` (`pointAriaLabel`) and the caller's data table.
  */
 export function ChartTooltip({
-  x,
-  y,
+  placement,
   viewWidth,
   viewHeight,
-  align = "middle",
   detail,
 }: {
-  /** Point position in viewBox units. */
-  x: number;
-  y: number;
+  placement: TooltipPlacement;
   /** The SVG's viewBox size. */
   viewWidth: number;
   viewHeight: number;
-  align?: "start" | "middle" | "end";
   detail: PointDetail;
 }) {
-  const translateX = align === "start" ? "0" : align === "end" ? "-100%" : "-50%";
+  const box = "rounded-lg bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md ring-1 ring-border";
+  const body = (
+    <>
+      <div className="flex items-baseline justify-between gap-3 whitespace-nowrap">
+        <p className="font-medium tabular-nums">{detail.title}</p>
+        {detail.subtitle && <p className="text-muted-foreground">{detail.subtitle}</p>}
+      </div>
+      {detail.rows ? (
+        <ChartTooltipRows rows={detail.rows} footer={detail.footer} />
+      ) : (
+        detail.detail && (
+          <p className={cn("mt-0.5 whitespace-pre-line tabular-nums", detail.detailClassName ?? "text-muted-foreground")}>
+            {detail.detail}
+          </p>
+        )
+      )}
+    </>
+  );
+
+  if (placement.mode === "dock") {
+    return (
+      <div aria-hidden className={cn("mt-2", box)}>
+        {body}
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden
-      className={cn(
-        "pointer-events-none absolute z-10 text-popover-foreground",
-        "w-max max-w-64 rounded-lg bg-popover px-2.5 py-1.5 text-xs shadow-md ring-1 ring-border",
-      )}
+      className={cn("pointer-events-none absolute z-10 w-max", box)}
       style={{
-        left: `${(x / viewWidth) * 100}%`,
-        top: `${(y / viewHeight) * 100}%`,
-        transform: `translate(${translateX}, calc(-100% - 10px))`,
+        left: `${(placement.x / viewWidth) * 100}%`,
+        top: `${(placement.y / viewHeight) * 100}%`,
+        maxWidth: `${(placement.maxWidth / viewWidth) * 100}%`,
+        transform:
+          placement.side === "left" ? `translateX(calc(-100% - ${TOOLTIP_GAP}px))` : `translateX(${TOOLTIP_GAP}px)`,
       }}
     >
-      <p className="font-medium tabular-nums">{detail.title}</p>
-      {detail.detail && (
-        <p className={cn("mt-0.5 whitespace-pre-line tabular-nums", detail.detailClassName ?? "text-muted-foreground")}>
-          {detail.detail}
-        </p>
-      )}
+      {body}
     </div>
   );
 }

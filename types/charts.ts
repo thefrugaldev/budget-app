@@ -5,13 +5,52 @@
  */
 
 /**
+ * One row of a table tooltip (#267): a series' name, its value, and an
+ * optional short note (a change, "first", "from Mar"). `sample` draws the
+ * series' line beside the name so the row matches its line; `marker` is a
+ * filled (recorded) or hollow (carried) dot, the same marks a line chart
+ * draws. `emphasis` sets the row in the foreground weight (a total).
+ */
+export type PointDetailRow = {
+  key: string;
+  label: string;
+  value: string;
+  note?: string;
+  sample?: { colorClass: string; dash?: string };
+  marker?: "recorded" | "carried";
+  emphasis?: boolean;
+};
+
+/**
  * What a hovered or focused point reveals: the tooltip text, which is also the
  * point's `aria-label`. `detailClassName` lets the caller tone the detail line
  * (e.g. a signal token); the primitive doesn't decide what "good" means.
  * `detail` may hold several lines (`"\n"`): the tooltip shows each on its own
  * line, and `pointAriaLabel` joins them with commas.
+ *
+ * `rows` (#267) makes it a table instead: one aligned, non-wrapping row per
+ * series, with `subtitle` beside the title (a note shared by every row, such
+ * as "vs Oct") and `footer` as a last, set-apart row (a total). When `rows`
+ * is set, `detail` isn't shown.
  */
-export type PointDetail = { title: string; detail?: string; detailClassName?: string };
+export type PointDetail = {
+  title: string;
+  detail?: string;
+  detailClassName?: string;
+  subtitle?: string;
+  rows?: PointDetailRow[];
+  footer?: PointDetailRow;
+};
+
+/**
+ * Where a chart's tooltip goes (`tooltipPlacement`, #267): floating beside the
+ * active slot's guide, on the side with more room, aligned to the plot's top
+ * (`x`, `y` and `maxWidth` in the plot's viewBox units), or docked below the
+ * plot in the page flow when the chart is too narrow to float one beside it.
+ */
+export type TooltipPlacement =
+  | { mode: "float"; side: "left" | "right"; x: number; y: number; maxWidth: number }
+  | { mode: "dock" };
 
 /**
  * A legend sample: a filled swatch (columns), a stroke (lines, rules), a dot

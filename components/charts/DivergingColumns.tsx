@@ -57,7 +57,6 @@ export function DivergingColumns({
     <ColumnPlot
       labels={data.map((c) => c.label)}
       values={data.map((c) => c.value)}
-      peaks={data.map((c) => Math.max(0, c.value))}
       ariaLabel={ariaLabel}
       detail={detail}
       formatAxis={formatAxis}

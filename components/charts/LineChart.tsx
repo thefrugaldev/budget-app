@@ -64,7 +64,6 @@ export function LineChart({
       formatAxis={formatAxis}
       xTicks={xTicks}
       detail={formatPoint ? (i) => formatPoint(points[i], i, points) : undefined}
-      anchor={(i) => points[i].value}
     >
       {(g, active) => {
         const coords = points.map((p, i) => ({ x: g.xAt(i), y: g.yAt(p.value) }));

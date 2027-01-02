@@ -9,6 +9,7 @@ import { AXIS_FONT_PX, DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight 
 import { axisDigits, bandScale, clampLabelX, extentScale, labelStride, niceScale } from "@/lib/charts/scale";
 import { fitTicks } from "@/lib/charts/year-ticks";
 import { pointAriaLabel } from "@/lib/charts/point-label";
+import { tooltipPlacement } from "@/lib/charts/tooltip-placement";
 import type { AxisFormat, ColumnGeometry, PointDetail, XTick } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
@@ -26,7 +27,8 @@ const PAD = { r: 14, t: 14, b: 30 };
  *
  * - **Domain.** `values` is every value the marks will reach (stack ends
  *   included); the axis always contains zero and is nice-rounded.
- * - **Tooltip.** Sits above `peaks[i]`, the value at the top of group `i`'s marks.
+ * - **Tooltip.** Floats beside the active group, level with the plot's top,
+ *   or docks below a narrow plot (`tooltipPlacement`, #267).
  * - **Size.** It draws at its measured width (#236 chunk 3), one SVG unit per
  *   CSS pixel, so axis text stays 12px on a phone; height, the value gutter and
  *   how many x labels fit follow from that width (`lib/charts/frame`). Until
@@ -42,7 +44,6 @@ const PAD = { r: 14, t: 14, b: 30 };
 export function ColumnPlot({
   labels,
   values,
-  peaks,
   ariaLabel,
   detail,
   formatAxis = fmtCompact,
@@ -54,8 +55,6 @@ export function ColumnPlot({
   labels: string[];
   /** Every value the marks reach, for the axis domain. */
   values: number[];
-  /** The value at the top of each group's marks, for the tooltip position. */
-  peaks: number[];
   /** Names the chart for screen readers. Required: never unlabeled. */
   ariaLabel: string;
   /** What group `i` says on hover/focus: tooltip and `aria-label`. */
@@ -99,7 +98,6 @@ export function ColumnPlot({
     right: padL + innerW,
   };
   const showLabel = labelStride(labels.length, Math.min(8, labelBudget(innerW, labels, { edgeAnchored: false })));
-  const last = labels.length - 1;
 
   return (
     <div ref={frameRef} className="relative touch-manipulation">
@@ -190,11 +188,15 @@ export function ColumnPlot({
 
       {active !== null && (
         <ChartTooltip
-          x={band.center(active)}
-          y={yAt(Math.max(0, peaks[active] ?? 0))}
+          placement={tooltipPlacement({
+            x: band.center(active),
+            top: geometry.top,
+            left: geometry.left,
+            right: geometry.right,
+            width: W,
+          })}
           viewWidth={W}
           viewHeight={H}
-          align={active === 0 && last > 0 ? "start" : active === last && last > 0 ? "end" : "middle"}
           detail={detail(active)}
         />
       )}
