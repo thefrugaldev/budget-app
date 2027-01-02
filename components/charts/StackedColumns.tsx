@@ -86,7 +86,6 @@ export function StackedColumns({
     <ColumnPlot
       labels={groups.map((g) => g.label)}
       values={ends}
-      peaks={stacks.map((st) => Math.max(0, ...st.map((span) => (span ? Math.max(span.from, span.to) : 0))))}
       ariaLabel={ariaLabel}
       detail={detail}
       formatAxis={formatAxis}

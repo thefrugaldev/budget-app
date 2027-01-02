@@ -7,6 +7,7 @@ import { fmtCompact } from "@/lib/budget";
 import { DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight } from "@/lib/charts/frame";
 import { axisDigits, extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
 import { pointAriaLabel } from "@/lib/charts/point-label";
+import { tooltipHeight, tooltipPlacement } from "@/lib/charts/tooltip-placement";
 import { fitTicks } from "@/lib/charts/year-ticks";
 import type { AxisFormat, LineGeometry, PointDetail, XTick } from "@/types/charts";
 
@@ -28,8 +29,8 @@ const PAD = { r: 14, t: 14, b: 30 };
  *   (honest magnitude); `"fit"` hugs the data so a large, slowly moving series
  *   shows its trend. A domain that crosses zero dashes the zero gridline.
  * - **Interaction.** Only when `detail` is set: each slot gets a focusable hit
- *   band whose `aria-label` is `detail(i)`, and the tooltip sits above
- *   `anchor(i)` (the topmost value in that slot; `null` pins it to the top).
+ *   band whose `aria-label` is `detail(i)`, and the tooltip floats beside the
+ *   slot's guide or docks below a narrow plot (`tooltipPlacement`, #267).
  * - **Size.** It draws at its measured width (#236 chunk 3), one SVG unit per
  *   CSS pixel, so axis text stays 12px on a phone; height, the value gutter and
  *   how many x labels fit follow from that width (`lib/charts/frame`). Until
@@ -51,7 +52,6 @@ export function LinePlot({
   maxLabels = 7,
   xTicks,
   detail,
-  anchor,
   endRoom = 0,
   children,
 }: {
@@ -73,8 +73,6 @@ export function LinePlot({
   xTicks?: XTick[];
   /** What slot `i` says on hover/focus. Omit for a non-interactive chart. */
   detail?: (i: number) => PointDetail;
-  /** The value the tooltip for slot `i` sits above. */
-  anchor?: (i: number) => number | null;
   /** Extra right margin, for labels drawn past the last slot (`MultiLineChart` `endLabels`). */
   endRoom?: number;
   children: (geometry: LineGeometry, active: number | null) => ReactNode;
@@ -115,6 +113,8 @@ export function LinePlot({
   const gap = labels.length > 1 ? innerW / (labels.length - 1) : innerW;
   const edgeAlign = (i: number) =>
     i === 0 && last > 0 ? "start" : i === last && last > 0 ? "end" : "middle";
+
+  const activeDetail = detail && active !== null ? detail(active) : null;
 
   return (
     <div ref={frameRef} className="relative touch-manipulation">
@@ -199,17 +199,20 @@ export function LinePlot({
           })}
       </svg>
 
-      {detail && active !== null && (
+      {activeDetail && active !== null && (
         <ChartTooltip
-          x={geometry.xAt(active)}
-          y={(() => {
-            const v = anchor?.(active);
-            return v === null || v === undefined ? geometry.top : geometry.yAt(v);
-          })()}
+          placement={tooltipPlacement({
+            x: geometry.xAt(active),
+            top: geometry.top,
+            left: geometry.left,
+            right: geometry.right,
+            width: W,
+            bottom: H,
+            height: tooltipHeight(activeDetail),
+          })}
           viewWidth={W}
           viewHeight={H}
-          align={edgeAlign(active)}
-          detail={detail(active)}
+          detail={activeDetail}
         />
       )}
     </div>

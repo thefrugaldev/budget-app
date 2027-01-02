@@ -84,9 +84,6 @@ export function GroupedColumns({
     <ColumnPlot
       labels={groups.map((g) => g.label)}
       values={values}
-      peaks={groups.map((g, gi) =>
-        Math.max(0, references[gi] ?? 0, ...g.values.filter((v): v is number => v !== null)),
-      )}
       ariaLabel={ariaLabel}
       detail={detail}
       formatAxis={formatAxis}
