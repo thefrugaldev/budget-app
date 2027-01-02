@@ -9,7 +9,7 @@ import { AXIS_FONT_PX, DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight 
 import { axisDigits, bandScale, clampLabelX, extentScale, labelStride, niceScale } from "@/lib/charts/scale";
 import { fitTicks } from "@/lib/charts/year-ticks";
 import { pointAriaLabel } from "@/lib/charts/point-label";
-import { tooltipPlacement } from "@/lib/charts/tooltip-placement";
+import { tooltipHeight, tooltipPlacement } from "@/lib/charts/tooltip-placement";
 import type { AxisFormat, ColumnGeometry, PointDetail, XTick } from "@/types/charts";
 
 import { ChartTooltip } from "./ChartTooltip";
@@ -99,6 +99,8 @@ export function ColumnPlot({
   };
   const showLabel = labelStride(labels.length, Math.min(8, labelBudget(innerW, labels, { edgeAnchored: false })));
 
+  const activeDetail = active !== null ? detail(active) : null;
+
   return (
     <div ref={frameRef} className="relative touch-manipulation">
       <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}>
@@ -186,7 +188,7 @@ export function ColumnPlot({
         })}
       </svg>
 
-      {active !== null && (
+      {activeDetail && active !== null && (
         <ChartTooltip
           placement={tooltipPlacement({
             x: band.center(active),
@@ -194,10 +196,12 @@ export function ColumnPlot({
             left: geometry.left,
             right: geometry.right,
             width: W,
+            bottom: H,
+            height: tooltipHeight(activeDetail),
           })}
           viewWidth={W}
           viewHeight={H}
-          detail={detail(active)}
+          detail={activeDetail}
         />
       )}
     </div>

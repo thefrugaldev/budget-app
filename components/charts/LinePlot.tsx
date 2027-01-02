@@ -7,7 +7,7 @@ import { fmtCompact } from "@/lib/budget";
 import { DEFAULT_PLOT_WIDTH, gutterWidth, labelBudget, plotHeight } from "@/lib/charts/frame";
 import { axisDigits, extentScale, labelStride, niceScale, spreadX } from "@/lib/charts/scale";
 import { pointAriaLabel } from "@/lib/charts/point-label";
-import { tooltipPlacement } from "@/lib/charts/tooltip-placement";
+import { tooltipHeight, tooltipPlacement } from "@/lib/charts/tooltip-placement";
 import { fitTicks } from "@/lib/charts/year-ticks";
 import type { AxisFormat, LineGeometry, PointDetail, XTick } from "@/types/charts";
 
@@ -114,6 +114,8 @@ export function LinePlot({
   const edgeAlign = (i: number) =>
     i === 0 && last > 0 ? "start" : i === last && last > 0 ? "end" : "middle";
 
+  const activeDetail = detail && active !== null ? detail(active) : null;
+
   return (
     <div ref={frameRef} className="relative touch-manipulation">
       <svg width="100%" viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label={ariaLabel}>
@@ -197,7 +199,7 @@ export function LinePlot({
           })}
       </svg>
 
-      {detail && active !== null && (
+      {activeDetail && active !== null && (
         <ChartTooltip
           placement={tooltipPlacement({
             x: geometry.xAt(active),
@@ -205,10 +207,12 @@ export function LinePlot({
             left: geometry.left,
             right: geometry.right,
             width: W,
+            bottom: H,
+            height: tooltipHeight(activeDetail),
           })}
           viewWidth={W}
           viewHeight={H}
-          detail={detail(active)}
+          detail={activeDetail}
         />
       )}
     </div>

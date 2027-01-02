@@ -41,8 +41,8 @@ export function ChartTooltip({
   const body = (
     <>
       <div className="flex items-baseline justify-between gap-3 whitespace-nowrap">
-        <p className="font-medium tabular-nums">{detail.title}</p>
-        {detail.subtitle && <p className="text-muted-foreground">{detail.subtitle}</p>}
+        <p className="min-w-0 truncate font-medium tabular-nums">{detail.title}</p>
+        {detail.subtitle && <p className="shrink-0 text-muted-foreground">{detail.subtitle}</p>}
       </div>
       {detail.rows ? (
         <ChartTooltipRows rows={detail.rows} footer={detail.footer} />
